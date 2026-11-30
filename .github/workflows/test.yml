@@ -458,9 +458,11 @@ jobs:
       - name: Install lld (Linux only)
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y lld
-      # MS の配信元が 5xx を返して落ちることがあるので、展開済みの ONNX Runtime を
-      # キャッシュする（キーはスクリプトのハッシュ = VERSION/SHA256 を変えれば更新）。
-      # install_ort_intel.sh は既に展開済みならダウンロードしない。
+      # 配信元の一時障害に備え、取得済みの ONNX Runtime をキャッシュする（キーは
+      # スクリプトのハッシュ = VERSION/SHA256 を変えれば更新）。install_ort_intel.sh は
+      # SHA-256 が一致する dylib が既にあればダウンロードしない。キャッシュは 7 日間
+      # 使われないと消えるので、配信元そのものの消失への備えはスクリプト側の
+      # 複数の取得元が担う（キャッシュを当てにしない）。
       - name: Cache ONNX Runtime (Intel Mac only)
         if: matrix.target == 'x86_64-apple-darwin'
         uses: actions/cache@v5

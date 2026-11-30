@@ -46,8 +46,9 @@ jobs:
           # Runtime 1.23.2 で x86_64 macOS の公式ビルドを終了した（1.24
           # 以降は存在しない）。そこで Intel は Microsoft 公式 1.23.2 の
           # dylib に動的リンクする:
-          #   - physq/scripts/install_ort_intel.sh が D: の dylib を取得
-          #     （SHA-256 固定）、ORT_LIB_LOCATION で ort-sys に指定
+          #   - physq/scripts/install_ort_intel.sh が dylib を取得（SHA-256
+          #     固定。取得元は過去の physq Release → NuGet の順 — MS の GitHub
+          #     リポジトリは 2026-11 に消えた）、ORT_LIB_LOCATION で ort-sys に指定
           #   - fastembed は 5.13.2（ort 2.0.0-rc.11・API 17）に固定 —
           #     5.14+ は ort に api-24 を要求し ORT 1.23 で初期化できない
           #     （physq/Cargo.toml のコメント参照）

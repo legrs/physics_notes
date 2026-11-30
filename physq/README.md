@@ -161,10 +161,13 @@ Runtime dylib. The `ort` crate (ONNX Runtime) ships no prebuilt binary for
 `x86_64-apple-darwin`, and Microsoft stopped shipping x86_64 macOS ONNX
 Runtime after 1.23 — so Intel releases are dynamically linked against
 Microsoft's official `onnxruntime-osx-x86_64-1.23.2` (SHA-256-pinned, fetched
-and cached by `physq/scripts/install_ort_intel.sh`). The binary resolves it at
-run time from its own directory (`@loader_path`), so the release archive and
-`physq update` ship both `physq` and `libonnxruntime.1.23.2.dylib` side by
-side — treat the two files as one unit when copying the Intel binary around.
+and cached by `physq/scripts/install_ort_intel.sh` — from an earlier physq
+release, or Microsoft's NuGet package as a fallback, since the
+`microsoft/onnxruntime` GitHub repository vanished in November 2026). The
+binary resolves it at run time from its own directory (`@loader_path`), so the
+release archive and `physq update` ship both `physq` and
+`libonnxruntime.1.23.2.dylib` side by side — treat the two files as one unit
+when copying the Intel binary around.
 
 Building Intel Mac from source without the dylib is still possible:
 `cargo build --no-default-features` yields a BM25-only binary (no semantic
