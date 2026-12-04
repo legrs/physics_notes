@@ -2219,7 +2219,7 @@ dependencies = [
 
 [[package]]
 name = "physq"
-version = "0.1.10-rc2"
+version = "0.1.10"
 dependencies = [
  "anyhow",
  "bincode",
