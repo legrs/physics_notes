@@ -8,7 +8,7 @@
 #      は physq update に触れない手動ビルド用に残してある）——下記コメント参照）
 #   2. アーカイブ（tar.gz / zip）を作成
 #   3. GitHub Release（draft）を作成し、タグ（physq-vX.Y.Z）とバイナリを添付
-#      （タグを事前に push 済みならそれを使う。無ければこの実行時点の main に打つ）
+#      （タグを事前に push 済みならそれを使う。無ければビルドしたコミットに打つ）
 #
 # タグを physq-v* にしているのは、同一リポジトリの他リリース（将来の
 # physics-notes 本体など）とタグ空間が衝突しないようにするため。
@@ -203,14 +203,17 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          # タグ physq-v${version} が既に push 済みならそれを使い、無ければこの実行時点の
-          # コミットに新規作成する(gh release create の標準動作)。
+          # タグ physq-v${version} が既に push 済みならそれを使い、無ければビルドした
+          # コミット（github.sha）に作成する。draft のタグは publish 時に作られるため、
+          # --target を省くと publish 時点の master 先頭（その間に積まれたデータ自動
+          # コミット等）に打たれ、配布バイナリとタグの中身がずれる。
           # version に "-" を含む場合（例: 0.1.2-rc1）は prerelease としてマークする。
           # physq update 自体は tag の semver を直接パースして stable/beta を判定するので
           # この --prerelease フラグには依存しないが、GitHub UI 上の表示を正しくするため。
           prerelease_flag=()
           [[ "${{ steps.ver.outputs.version }}" == *-* ]] && prerelease_flag=(--prerelease)
           gh release create "physq-v${{ steps.ver.outputs.version }}" --draft \
+            --target "${{ github.sha }}" \
             --title "physq v${{ steps.ver.outputs.version }}" \
             "${prerelease_flag[@]}" \
             release/*
