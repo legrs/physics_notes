@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Blur Reveal — GPU (WebGL2) load test</title>
+<style>
+  :root {
+    --c1: #ff5ecb; --c2: #5ec8ff; --c3: #ffcf5e; --c4: #8a6bff; --c5: #5effb0;
+    --radius: 14px;
+  }
+  html[data-theme="dark"] {
+    --bg: #000000; --panel-bg: #111114; --text: #eee; --text-muted: #888;
+    --frame-bg: #16161c; --btn-bg: rgba(255,255,255,0.08); --btn-border: rgba(255,255,255,0.18);
+    --glow-op-a-min: 0.5; --glow-op-a-max: 0.85; --glow-op-b-min: 0.32; --glow-op-b-max: 0.6;
+    --glow-blur-a: 20px; --glow-blur-b: 26px; --glow-saturate: 1.4;
+  }
+  html[data-theme="light"] {
+    --bg: #f4f4f6; --panel-bg: #ffffff; --text: #111; --text-muted: #777;
+    --frame-bg: #16161c; --btn-bg: rgba(0,0,0,0.05); --btn-border: rgba(0,0,0,0.12);
+    --glow-op-a-min: 0.55; --glow-op-a-max: 0.95; --glow-op-b-min: 0.4; --glow-op-b-max: 0.72;
+    --glow-blur-a: 22px; --glow-blur-b: 28px; --glow-saturate: 1.65;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif; }
+
+  .toolbar {
+    position: sticky; top: 0; z-index: 100;
+    display: flex; flex-wrap: wrap; align-items: center; gap: 12px;
+    padding: 12px 16px;
+    background: var(--panel-bg);
+    border-bottom: 1px solid var(--btn-border);
+  }
+  .toolbar h1 { font-size: 15px; margin: 0; margin-right: auto; }
+  .toolbar .counter { font-size: 14px; color: var(--text-muted); }
+  .toolbar .counter b { color: var(--text); font-size: 16px; }
+  .toolbar .note { font-size: 11px; color: var(--text-muted); width: 100%; }
+  .toolbar button {
+    background: var(--btn-bg); border: 1px solid var(--btn-border); color: var(--text);
+    padding: 8px 16px; border-radius: 999px; font-size: 13px; cursor: pointer;
+  }
+  .toolbar button:active { transform: scale(0.96); }
+
+  .grid { display: flex; flex-wrap: wrap; gap: 14px; padding: 18px; }
+
+  .br-wrap { position: relative; width: 170px; height: 170px; }
+  .br-glow { position: absolute; border-radius: calc(var(--radius) + 20px); z-index: 0; pointer-events: none; }
+  .br-glow.a {
+    inset: -18px;
+    filter: blur(var(--glow-blur-a)) saturate(var(--glow-saturate)) hue-rotate(var(--glow-hue-shift, 0deg));
+    background: conic-gradient(from 0deg, var(--c1), var(--c2), var(--c3), var(--c4), var(--c5), var(--c1));
+    animation: brSpin 9s linear infinite, brBreatheA 4s ease-in-out infinite;
+    transition: filter 1.2s ease;
+  }
+  .br-glow.b {
+    inset: -11px; border-radius: calc(var(--radius) + 11px);
+    filter: blur(var(--glow-blur-b)) saturate(var(--glow-saturate)) hue-rotate(var(--glow-hue-shift, 0deg));
+    background: conic-gradient(from 180deg, var(--c4), var(--c1), var(--c5), var(--c2), var(--c4));
+    animation: brSpinRev 13s linear infinite, brBreatheB 5s ease-in-out infinite reverse;
+    transition: filter 1.2s ease;
+  }
+  @keyframes brSpin { to { transform: rotate(360deg); } }
+  @keyframes brSpinRev { to { transform: rotate(-360deg); } }
+  @keyframes brBreatheA { 0%,100% { opacity: var(--glow-op-a-min); transform: scale(1);} 50% { opacity: var(--glow-op-a-max); transform: scale(1.04);} }
+  @keyframes brBreatheB { 0%,100% { opacity: var(--glow-op-b-min); transform: scale(1);} 50% { opacity: var(--glow-op-b-max); transform: scale(1.04);} }
+
+  .br-frame {
+    position: relative; z-index: 1; width: 100%; height: 100%;
+    border-radius: var(--radius); overflow: hidden; isolation: isolate;
+    clip-path: inset(0 round var(--radius));
+    background: var(--frame-bg);
+    box-shadow: 0 10px 26px rgba(0,0,0,0.3);
+  }
+  .br-canvas { display: block; width: 100%; height: 100%; border-radius: inherit; }
+</style>
+</head>
+<body>
+
+<div class="toolbar">
+  <h1>GPU版（WebGL2）ロードテスト</h1>
+  <span class="counter">同時描画数: <b id="count">0</b></span>
+  <button id="addBtn">再描画</button>
+  <button id="clearBtn">クリア</button>
+  <button id="themeBtn">ライトに切替</button>
+  <div class="note">※ ブラウザはWebGLコンテキスト数に上限があります（目安8〜16個）。上限を超えると新しいインスタンスは自動でCSS版にフォールバックします（カウンターには変わらず加算されます）。</div>
+</div>
+
+<div class="grid" id="grid"></div>
+
+<script>
+  /* ── テーマ切替 ── */
+  const root = document.documentElement;
+  const themeBtn = document.getElementById('themeBtn');
+  function applyThemeLabel() {
+    themeBtn.textContent = root.getAttribute('data-theme') === 'dark' ? 'ライトに切替' : 'ダークに切替';
+  }
+  applyThemeLabel();
+  themeBtn.addEventListener('click', () => {
+    root.setAttribute('data-theme', root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+    applyThemeLabel();
+  });
+
+  /* ── 手続き生成アート（実画像の代わり。テクスチャソースに使う） ── */
+  function paintArt(cnv) {
+    const ctx = cnv.getContext('2d');
+    const w = cnv.width, h = cnv.height;
+    const h1 = Math.random() * 360;
+    const h2 = (h1 + 60 + Math.random() * 120) % 360;
+    const h3 = (h1 + 180 + Math.random() * 80) % 360;
+    const g = ctx.createLinearGradient(0, 0, w, h);
+    g.addColorStop(0, `hsl(${h1}, 70%, 52%)`);
+    g.addColorStop(0.5, `hsl(${h2}, 65%, 48%)`);
+    g.addColorStop(1, `hsl(${h3}, 70%, 42%)`);
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, w, h);
+    for (let i = 0; i < 36; i++) {
+      const x = Math.random() * w, y = Math.random() * h, r = 60 + Math.random() * 260;
+      ctx.fillStyle = `hsla(${Math.random() * 360}, 80%, 60%, ${0.2 + Math.random() * 0.35})`;
+      ctx.beginPath(); ctx.arc(x, y, r, 0, Math.PI * 2); ctx.fill();
+    }
+    for (let i = 0; i < 600; i++) {
+      ctx.strokeStyle = `hsla(${Math.random() * 360}, 85%, 72%, ${0.08 + Math.random() * 0.18})`;
+      ctx.lineWidth = 1 + Math.random() * 3;
+      const x = Math.random() * w, y = Math.random() * h;
+      ctx.beginPath(); ctx.moveTo(x, y);
+      ctx.lineTo(x + (Math.random() - 0.5) * 70, y + (Math.random() - 0.5) * 70);
+      ctx.stroke();
+    }
+    return [h1 / 360, 0.75, 0.6]; // [h, s, l] for the tint below
+  }
+  function hslToRgb01(h, s, l) {
+    h = ((h % 1) + 1) % 1;
+    const c = (1 - Math.abs(2 * l - 1)) * s;
+    const x = c * (1 - Math.abs((h * 6) % 2 - 1));
+    const m = l - c / 2;
+    let r, g, b;
+    if (h < 1/6) [r,g,b]=[c,x,0]; else if (h < 2/6) [r,g,b]=[x,c,0];
+    else if (h < 3/6) [r,g,b]=[0,c,x]; else if (h < 4/6) [r,g,b]=[0,x,c];
+    else if (h < 5/6) [r,g,b]=[x,0,c]; else [r,g,b]=[c,0,x];
+    return [r+m, g+m, b+m];
+  }
+  function rgbToHueDeg(r, g, b) {
+    const max = Math.max(r,g,b), min = Math.min(r,g,b), d = max-min;
+    if (d === 0) return 0;
+    let h;
+    if (max===r) h=((g-b)/d)%6; else if (max===g) h=(b-r)/d+2; else h=(r-g)/d+4;
+    h*=60; return h<0?h+360:h;
+  }
+
+  /* ── シェーダー（search.html のGPU版と同一構成） ── */
+  const QUAD_VS = `#version 300 es
+out vec2 v_uv;
+void main() {
+  vec2 uv = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2);
+  v_uv = uv;
+  gl_Position = vec4(uv * 2.0 - 1.0, 0.0, 1.0);
+}`;
+
+  const QUAD_FS = `#version 300 es
+precision highp float;
+uniform sampler2D u_tex;
+uniform float u_time;
+uniform float u_progress;
+uniform vec2  u_resolution;
+uniform vec3  u_tint;
+uniform vec3  u_placeholder;
+uniform float u_glowHueShift;
+uniform vec3  u_pageBg;
+in vec2 v_uv;
+out vec4 outColor;
+float hash(vec2 p) { p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+const vec3 GC1 = vec3(1.000, 0.369, 0.796);
+const vec3 GC2 = vec3(0.369, 0.784, 1.000);
+const vec3 GC3 = vec3(1.000, 0.812, 0.369);
+const vec3 GC4 = vec3(0.541, 0.420, 1.000);
+const vec3 GC5 = vec3(0.369, 1.000, 0.690);
+vec3 hueRotate(vec3 c, float deg) {
+  float a = radians(deg); float cs = cos(a), sn = sin(a);
+  mat3 m = mat3(
+    0.299+0.701*cs+0.168*sn, 0.587-0.587*cs+0.330*sn, 0.114-0.114*cs-0.497*sn,
+    0.299-0.299*cs-0.328*sn, 0.587+0.413*cs+0.035*sn, 0.114-0.114*cs+0.292*sn,
+    0.299-0.300*cs+1.250*sn, 0.587-0.588*cs-1.050*sn, 0.114+0.886*cs-0.203*sn
+  );
+  return clamp(m * c, 0.0, 1.0);
+}
+vec3 conic5(float t, vec3 s0, vec3 s1, vec3 s2, vec3 s3, vec3 s4, vec3 s5) {
+  t = mod(t, 5.0);
+  if (t < 1.0) return mix(s0,s1,t); if (t < 2.0) return mix(s1,s2,t-1.0);
+  if (t < 3.0) return mix(s2,s3,t-2.0); if (t < 4.0) return mix(s3,s4,t-3.0);
+  return mix(s4,s5,t-4.0);
+}
+vec3 conic4(float t, vec3 s0, vec3 s1, vec3 s2, vec3 s3, vec3 s4) {
+  t = mod(t, 4.0);
+  if (t < 1.0) return mix(s0,s1,t); if (t < 2.0) return mix(s1,s2,t-1.0);
+  if (t < 3.0) return mix(s2,s3,t-2.0);
+  return mix(s3,s4,t-3.0);
+}
+void main() {
+  vec2 uv = v_uv;
+  float zoom = mix(1.55, 1.0, u_progress);
+  vec2 zuv = (uv - 0.5) / zoom + 0.5;
+  vec2 grid = vec2(10.0, 10.0);
+  vec2 cell = floor(uv * grid);
+  float cellDelay = hash(cell) * 0.42;
+  float cellProgress = clamp((u_progress - cellDelay) / (1.0 - cellDelay), 0.0, 1.0);
+  float lod = mix(9.0, 0.0, cellProgress);
+  float aberr = mix(0.03, 0.0, u_progress);
+  vec2 dir = normalize(zuv - 0.5 + 1e-4);
+  vec4 texR = textureLod(u_tex, zuv + dir * aberr, lod);
+  vec4 texG = textureLod(u_tex, zuv, lod);
+  vec4 texB = textureLod(u_tex, zuv - dir * aberr, lod);
+  vec3 color = vec3(texR.r, texG.g, texB.b);
+  float imgAlpha = texG.a;
+  color += u_tint * 0.09 * (1.0 - cellProgress);
+  float n = hash(uv * u_resolution.xy * 0.75 + u_time * 60.0);
+  float grainAmt = mix(0.22, 0.0, u_progress);
+  color += (n - 0.5) * grainAmt * mix(vec3(1.0), u_tint, 0.35);
+  vec3 bloomSrc = textureLod(u_tex, zuv, 4.0).rgb;
+  vec3 highlight = max(bloomSrc - 0.55, 0.0);
+  float bloomAmt = smoothstep(0.1, 0.55, u_progress) * (1.0 - smoothstep(0.75, 1.0, u_progress) * 0.6);
+  color += highlight * bloomAmt * 1.3;
+  float bright = mix(1.14, 1.0, u_progress);
+  color *= bright;
+  vec2 centered = uv - 0.5;
+  float ang = degrees(atan(centered.y, centered.x));
+  if (ang < 0.0) ang += 360.0;
+  float rotA = mod(u_time / 9.0 * 360.0, 360.0);
+  float rotB = mod(-u_time / 13.0 * 360.0, 360.0);
+  float tA = mod(ang - rotA, 360.0) / 72.0;
+  float tB = mod(ang - 180.0 - rotB, 360.0) / 90.0;
+  vec3 glowA = conic5(tA, GC1, GC2, GC3, GC4, GC5, GC1);
+  vec3 glowB = conic4(tB, GC4, GC1, GC5, GC2, GC4);
+  vec3 glowColor = hueRotate(glowA * 0.6 + glowB * 0.4, u_glowHueShift);
+  float distToEdge = min(min(uv.x, 1.0 - uv.x), min(uv.y, 1.0 - uv.y));
+  float edge = (1.0 - smoothstep(0.0, 0.14, distToEdge)) * 0.22;
+  color += glowColor * edge;
+  float introMix = 1.0 - smoothstep(0.0, 0.12, u_progress);
+  float rt = fract((uv.x * 0.6 + uv.y * 0.4) + u_time * 0.025);
+  vec3 rainbow = 0.5 + 0.5 * cos(6.28318 * (rt + vec3(0.0, 0.33, 0.67)));
+  vec3 placeholder = u_placeholder + rainbow * 0.12;
+  color = mix(color, placeholder, introMix);
+  vec3 finalRGB = mix(u_pageBg, color, clamp(imgAlpha, 0.0, 1.0));
+  outColor = vec4(finalRGB, 1.0);
+}`;
+
+  const PARTICLE_VS = `#version 300 es
+precision highp float;
+uniform float u_time;
+uniform float u_progress;
+uniform vec2  u_resolution;
+out vec4 v_color;
+out float v_star;
+out float v_phase;
+float hash1(float n) { return fract(sin(n) * 43758.5453123); }
+vec2 hash2(float n) { return vec2(hash1(n), hash1(n + 17.17)); }
+void main() {
+  float id = float(gl_VertexID);
+  vec2 seed  = hash2(id);
+  vec2 seed2 = hash2(id + 91.7);
+  vec2 startPos  = (seed  - 0.5) * 2.6;
+  vec2 targetPos = (seed2 - 0.5) * 1.9;
+  float delay = hash1(id + 3.3) * 0.5;
+  float speed = 1.0 / max(1.0 - delay, 0.001);
+  float t = clamp((u_progress - delay) * speed, 0.0, 1.0);
+  float eased = t * t * (3.0 - 2.0 * t);
+  vec2 pos = mix(startPos, targetPos, eased);
+  pos += vec2(sin(u_time * 0.6 + id), cos(u_time * 0.5 + id * 1.3)) * 0.01 * eased;
+  gl_Position = vec4(pos, 0.0, 1.0);
+  float isStar = step(0.92, hash1(id + 55.5));
+  v_star = isStar;
+  v_phase = hash1(id + 8.8) * 6.2831853;
+  float sizeBase = mix(4.5, 1.3, eased);
+  sizeBase = mix(sizeBase, sizeBase * 2.4, isStar);
+  gl_PointSize = sizeBase * (u_resolution.x / 700.0);
+  float alpha = mix(0.0, 0.9, smoothstep(0.0, 0.15, t)) * (1.0 - smoothstep(0.85, 1.0, u_progress) * 0.5);
+  vec3 tint = mix(vec3(1.0, 0.78, 0.95), vec3(1.0), eased);
+  v_color = vec4(tint, alpha);
+}`;
+
+  const PARTICLE_FS = `#version 300 es
+precision highp float;
+uniform float u_time;
+in vec4 v_color;
+in float v_star;
+in float v_phase;
+out vec4 outColor;
+void main() {
+  vec2 c = gl_PointCoord - 0.5;
+  float d = length(c);
+  float base = smoothstep(0.5, 0.0, d);
+  float ang = atan(c.y, c.x);
+  float spikes = pow(abs(cos(ang * 2.0)), 6.0) * base;
+  float shape = base + spikes * v_star * 0.9;
+  float twinkle = 0.55 + 0.45 * sin(u_time * 7.0 + v_phase);
+  float a = clamp(shape * v_color.a * twinkle, 0.0, 1.0);
+  outColor = vec4(v_color.rgb, a);
+}`;
+
+  function compileShader(gl, type, src) {
+    const sh = gl.createShader(type);
+    gl.shaderSource(sh, src);
+    gl.compileShader(sh);
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+      console.error('shader error:', gl.getShaderInfoLog(sh));
+      gl.deleteShader(sh); return null;
+    }
+    return sh;
+  }
+  function createProgram(gl, vsSrc, fsSrc) {
+    const vs = compileShader(gl, gl.VERTEX_SHADER, vsSrc);
+    const fs = compileShader(gl, gl.FRAGMENT_SHADER, fsSrc);
+    if (!vs || !fs) return null;
+    const p = gl.createProgram();
+    gl.attachShader(p, vs); gl.attachShader(p, fs); gl.linkProgram(p);
+    if (!gl.getProgramParameter(p, gl.LINK_STATUS)) {
+      console.error('link error:', gl.getProgramInfoLog(p)); return null;
+    }
+    return p;
+  }
+
+  const PARTICLE_COUNT = 10000; // 実機（search.html）と同じ値。負荷テストなので下げていません
+  const DURATION = 3.8;
+  const ART_SIZE = 1536;
+
+  const PLACEHOLDER_BY_THEME = { dark: [0.05,0.05,0.07], light: [0.93,0.93,0.96] };
+  const PAGEBG_BY_THEME = { dark: [0.0,0.0,0.0], light: [0.957,0.957,0.965] }; // --bg相当（手続きアートは常に不透明なのでほぼ効きません）
+
+  function initInstance(canvas) {
+    let gl;
+    try { gl = canvas.getContext('webgl2', { antialias: true, alpha: false, premultipliedAlpha: false }); }
+    catch (e) { gl = null; }
+    if (!gl) return false;
+
+    const quadProgram = createProgram(gl, QUAD_VS, QUAD_FS);
+    const particleProgram = createProgram(gl, PARTICLE_VS, PARTICLE_FS);
+    if (!quadProgram || !particleProgram) return false;
+
+    const qu = {
+      tex: gl.getUniformLocation(quadProgram, 'u_tex'),
+      time: gl.getUniformLocation(quadProgram, 'u_time'),
+      progress: gl.getUniformLocation(quadProgram, 'u_progress'),
+      resolution: gl.getUniformLocation(quadProgram, 'u_resolution'),
+      tint: gl.getUniformLocation(quadProgram, 'u_tint'),
+      placeholder: gl.getUniformLocation(quadProgram, 'u_placeholder'),
+      glowHueShift: gl.getUniformLocation(quadProgram, 'u_glowHueShift'),
+      pageBg: gl.getUniformLocation(quadProgram, 'u_pageBg'),
+    };
+    const pu = {
+      time: gl.getUniformLocation(particleProgram, 'u_time'),
+      progress: gl.getUniformLocation(particleProgram, 'u_progress'),
+      resolution: gl.getUniformLocation(particleProgram, 'u_resolution'),
+    };
+
+    const artSource = document.createElement('canvas');
+    artSource.width = ART_SIZE; artSource.height = ART_SIZE;
+    const hsl = paintArt(artSource);
+    const dom = hslToRgb01(hsl[0], hsl[1], hsl[2]);
+    const tint = dom;
+    const hueDeg = hsl[0] * 360;
+    let delta = ((hueDeg - 200 + 540) % 360) - 180;
+    const glowHueShift = Math.max(-30, Math.min(30, delta * 0.3));
+
+    const wrap = canvas.closest('.br-wrap');
+    if (wrap) wrap.style.setProperty('--glow-hue-shift', glowHueShift.toFixed(1) + 'deg');
+
+    const texture = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, texture);
+    gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL, true);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, artSource);
+    gl.generateMipmap(gl.TEXTURE_2D);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+
+    const theme = document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark';
+    const placeholderBase = PLACEHOLDER_BY_THEME[theme];
+
+    // canvasは正方形固定なので aspect-ratio の問題は起きないが、
+    // MAX_TEXTURE_SIZE / MAX_RENDERBUFFER_SIZE によるクランプは
+    // search.html と同じく入れてある（ソフトウェアレンダラ対策）
+    const brMaxSize = Math.min(
+      gl.getParameter(gl.MAX_TEXTURE_SIZE) || 4096,
+      gl.getParameter(gl.MAX_RENDERBUFFER_SIZE) || 4096,
+      4096
+    );
+
+    function resize() {
+      const rect = canvas.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 3);
+      const quality = 1.5;
+      let w = Math.max(1, Math.round(rect.width * dpr * quality));
+      let h = Math.max(1, Math.round(rect.height * dpr * quality));
+      const largest = Math.max(w, h);
+      if (largest > brMaxSize) {
+        const scale = brMaxSize / largest;
+        w = Math.max(1, Math.round(w * scale));
+        h = Math.max(1, Math.round(h * scale));
+      }
+      if (canvas.width !== w || canvas.height !== h) {
+        canvas.width = w; canvas.height = h;
+        gl.viewport(0, 0, w, h);
+      }
+    }
+    resize();
+    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(resize).observe(canvas);
+    window.addEventListener('resize', resize);
+
+    let startTime = null;
+    function easeOutCubic(t) { return 1 - Math.pow(1 - t, 3); }
+
+    function render(now) {
+      if (startTime === null) startTime = now;
+      const elapsed = (now - startTime) / 1000;
+      const rawProgress = Math.min(elapsed / DURATION, 1);
+      const progress = easeOutCubic(rawProgress);
+
+      gl.clearColor(0, 0, 0, 1);
+      gl.clear(gl.COLOR_BUFFER_BIT);
+
+      gl.disable(gl.BLEND);
+      gl.useProgram(quadProgram);
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, texture);
+      gl.uniform1i(qu.tex, 0);
+      gl.uniform1f(qu.time, elapsed);
+      gl.uniform1f(qu.progress, progress);
+      gl.uniform2f(qu.resolution, canvas.width, canvas.height);
+      gl.uniform3f(qu.tint, tint[0], tint[1], tint[2]);
+      gl.uniform3f(qu.placeholder, placeholderBase[0], placeholderBase[1], placeholderBase[2]);
+      gl.uniform1f(qu.glowHueShift, glowHueShift);
+      const pageBg = PAGEBG_BY_THEME[document.documentElement.getAttribute('data-theme') === 'light' ? 'light' : 'dark'];
+      gl.uniform3f(qu.pageBg, pageBg[0], pageBg[1], pageBg[2]);
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+      gl.enable(gl.BLEND);
+      gl.blendFunc(gl.SRC_ALPHA, gl.ONE);
+      gl.useProgram(particleProgram);
+      gl.uniform1f(pu.time, elapsed);
+      gl.uniform1f(pu.progress, progress);
+      gl.uniform2f(pu.resolution, canvas.width, canvas.height);
+      gl.drawArrays(gl.POINTS, 0, PARTICLE_COUNT);
+
+      // 意図的に「収束後に止める」分岐は入れていません（負荷テストなので）
+      requestAnimationFrame(render);
+    }
+    requestAnimationFrame(render);
+    return true;
+  }
+
+  let count = 0;
+  const countEl = document.getElementById('count');
+  const grid = document.getElementById('grid');
+
+  function addInstance() {
+    const wrap = document.createElement('div');
+    wrap.className = 'br-wrap';
+    wrap.innerHTML = `
+      <div class="br-glow a"></div>
+      <div class="br-glow b"></div>
+      <div class="br-frame">
+        <canvas class="br-canvas"></canvas>
+      </div>`;
+    grid.appendChild(wrap);
+    const canvas = wrap.querySelector('canvas');
+    const ok = initInstance(canvas);
+    if (!ok) {
+      // WebGL2コンテキスト上限などで失敗した場合の簡易表示
+      canvas.replaceWith(Object.assign(document.createElement('div'), {
+        style: 'width:100%;height:100%;display:flex;align-items:center;justify-content:center;font-size:11px;color:var(--text-muted);text-align:center;padding:8px;',
+        textContent: 'WebGL2コンテキスト取得失敗（上限到達の可能性）',
+      }));
+    }
+    count++;
+    countEl.textContent = count;
+  }
+
+  document.getElementById('addBtn').addEventListener('click', addInstance);
+  document.getElementById('clearBtn').addEventListener('click', () => {
+    grid.innerHTML = '';
+    count = 0;
+    countEl.textContent = count;
+  });
+
+  addInstance();
+</script>
+</body>
+</html>

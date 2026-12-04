@@ -22,17 +22,14 @@
 # node_modules
 node_modules/
 
-CLAUDE.md
-prompt.md
-check_tokenization.py
 # Rust (physq CLI)
 physq/target/
 
-# 検索自己改善ループの作業ディレクトリ (scripts/self_improve.py)
+# 検索自己改善ループの作業ディレクトリ (scripts/self_improve.py)。
+# 記録として既存ファイルは追跡済み（git add -f）。新しく作られる作業ファイルは無視する。
 self_improve_work/
 
 # Python
 __pycache__/
 *.pyc
 
-docs/

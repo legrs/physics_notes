@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="ja" data-theme="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Blur Reveal</title>
+<style>
+  :root {
+    --c1: #ff5ecb;
+    --c2: #5ec8ff;
+    --c3: #ffcf5e;
+    --c4: #8a6bff;
+    --c5: #5effb0;
+    --radius: 28px;
+  }
+
+  html[data-theme="dark"] {
+    --bg: #000000;
+    --frame-bg: #16161c;
+    --shadow: 0 24px 70px rgba(0,0,0,0.6);
+    --btn-bg: rgba(255,255,255,0.08);
+    --btn-border: rgba(255,255,255,0.18);
+    --btn-color: #eee;
+    --glow-op-a-min: 0.5;
+    --glow-op-a-max: 0.85;
+    --glow-op-b-min: 0.32;
+    --glow-op-b-max: 0.6;
+    --glow-blur-a: 46px;
+    --glow-blur-b: 60px;
+    --glow-saturate: 1.4;
+  }
+
+  html[data-theme="light"] {
+    --bg: #ffffff;
+    --frame-bg: #16161c;
+    --shadow: 0 20px 50px rgba(20,20,40,0.16);
+    --btn-bg: rgba(0,0,0,0.05);
+    --btn-border: rgba(0,0,0,0.12);
+    --btn-color: #111;
+    --glow-op-a-min: 0.55;
+    --glow-op-a-max: 0.95;
+    --glow-op-b-min: 0.4;
+    --glow-op-b-max: 0.72;
+    --glow-blur-a: 50px;
+    --glow-blur-b: 64px;
+    --glow-saturate: 1.65;
+  }
+
+  * { box-sizing: border-box; }
+  html, body {
+    margin: 0;
+    background: var(--bg);
+    transition: background 0.3s ease;
+    font-family: -apple-system, BlinkMacSystemFont, "Hiragino Kaku Gothic ProN", "Yu Gothic", sans-serif;
+  }
+  body {
+    min-height: 100vh;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 20px 80px;
+  }
+
+  .theme-toggle {
+    position: fixed;
+    top: 20px;
+    right: 20px;
+    background: var(--btn-bg);
+    border: 1px solid var(--btn-border);
+    color: var(--btn-color);
+    padding: 8px 16px;
+    border-radius: 999px;
+    font-size: 13px;
+    cursor: pointer;
+    backdrop-filter: blur(10px);
+  }
+
+  .stage {
+    position: relative;
+    width: min(380px, 90vw);
+    aspect-ratio: 1 / 1;
+  }
+
+  /* =========================
+     Ambient colorful glow
+     ========================= */
+  .glow {
+    position: absolute;
+    inset: -60px;
+    border-radius: calc(var(--radius) + 60px);
+    z-index: 0;
+    pointer-events: none;
+  }
+  .glow.a {
+    filter: blur(var(--glow-blur-a)) saturate(var(--glow-saturate));
+    background: conic-gradient(from 0deg,
+      var(--c1), var(--c2), var(--c3), var(--c4), var(--c5), var(--c1));
+    animation: spin 9s linear infinite, breathe-a 4s ease-in-out infinite;
+  }
+  .glow.b {
+    inset: -34px;
+    border-radius: calc(var(--radius) + 34px);
+    filter: blur(var(--glow-blur-b)) saturate(var(--glow-saturate));
+    background: conic-gradient(from 180deg,
+      var(--c4), var(--c1), var(--c5), var(--c2), var(--c4));
+    animation: spin-rev 13s linear infinite, breathe-b 5s ease-in-out infinite reverse;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes spin-rev { to { transform: rotate(-360deg); } }
+  @keyframes breathe-a {
+    0%, 100% { opacity: var(--glow-op-a-min); transform: scale(1); }
+    50% { opacity: var(--glow-op-a-max); transform: scale(1.04); }
+  }
+  @keyframes breathe-b {
+    0%, 100% { opacity: var(--glow-op-b-min); transform: scale(1); }
+    50% { opacity: var(--glow-op-b-max); transform: scale(1.04); }
+  }
+
+  /* =========================
+     Frame
+     ========================= */
+  .frame {
+    position: relative;
+    z-index: 1;
+    width: 100%;
+    height: 100%;
+    border-radius: var(--radius);
+    overflow: hidden;
+    isolation: isolate;
+    clip-path: inset(0 round var(--radius));
+    background: var(--frame-bg);
+    box-shadow: var(--shadow);
+  }
+
+  /* =========================
+     Generated image (canvas)
+     ========================= */
+  #art {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    display: block;
+    border-radius: inherit;
+    will-change: filter, transform, opacity;
+
+    filter: blur(32px) saturate(0.58) brightness(1.13);
+    transform: scale(1.14);
+    opacity: 0.55;
+
+    animation: imageReveal 3.8s cubic-bezier(0.16, 0.6, 0.2, 1) forwards;
+  }
+
+  @keyframes imageReveal {
+    0%   { filter: blur(32px)   saturate(0.58) brightness(1.13); transform: scale(1.14);  opacity: 0.55; }
+    8%   { filter: blur(28px)   saturate(0.61) brightness(1.12); transform: scale(1.128); opacity: 0.60; }
+    16%  { filter: blur(24px)   saturate(0.65) brightness(1.11); transform: scale(1.115); opacity: 0.65; }
+    25%  { filter: blur(19px)   saturate(0.70) brightness(1.09); transform: scale(1.10);  opacity: 0.71; }
+    35%  { filter: blur(14px)   saturate(0.76) brightness(1.08); transform: scale(1.082); opacity: 0.78; }
+    45%  { filter: blur(10px)   saturate(0.82) brightness(1.06); transform: scale(1.064); opacity: 0.84; }
+    55%  { filter: blur(7px)    saturate(0.88) brightness(1.05); transform: scale(1.048); opacity: 0.89; }
+    65%  { filter: blur(4.5px)  saturate(0.92) brightness(1.035); transform: scale(1.034); opacity: 0.93; }
+    74%  { filter: blur(2.8px)  saturate(0.96) brightness(1.024); transform: scale(1.022); opacity: 0.96; }
+    82%  { filter: blur(1.5px)  saturate(0.98) brightness(1.015); transform: scale(1.013); opacity: 0.98; }
+    90%  { filter: blur(0.6px)  saturate(0.995) brightness(1.006); transform: scale(1.005); opacity: 0.995; }
+    100% { filter: blur(0)      saturate(1)     brightness(1);    transform: scale(1);     opacity: 1;    }
+  }
+
+  /* =========================
+     Soft haze (developing look)
+     ========================= */
+  .haze {
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    pointer-events: none;
+    background: radial-gradient(circle at 50% 45%, rgba(255,255,255,0.18), rgba(255,255,255,0.5));
+    backdrop-filter: blur(5px);
+    opacity: 1;
+    animation: hazeFade 3.8s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+  }
+  @keyframes hazeFade {
+    0%   { opacity: 1;    }
+    20%  { opacity: 0.82; }
+    40%  { opacity: 0.6;  }
+    60%  { opacity: 0.38; }
+    80%  { opacity: 0.16; }
+    100% { opacity: 0;    }
+  }
+
+  /* =========================
+     Animated grain / noise
+     ========================= */
+  .noise {
+    position: absolute;
+    inset: -50%;
+    z-index: 3;
+    pointer-events: none;
+    opacity: 0.24;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 180 180' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='.8'/%3E%3C/svg%3E");
+    mix-blend-mode: overlay;
+    animation: noiseMove 0.18s steps(2) infinite, noiseFade 3.8s ease-out forwards;
+  }
+  @keyframes noiseMove {
+    0%   { transform: translate(0, 0); }
+    20%  { transform: translate(3%, -4%); }
+    40%  { transform: translate(-4%, 3%); }
+    60%  { transform: translate(5%, 5%); }
+    80%  { transform: translate(-3%, -5%); }
+    100% { transform: translate(0, 0); }
+  }
+  @keyframes noiseFade {
+    0%   { opacity: 0.28; }
+    30%  { opacity: 0.2;  }
+    60%  { opacity: 0.1;  }
+    85%  { opacity: 0.03; }
+    100% { opacity: 0;    }
+  }
+
+  /* =========================
+     Moving light sweep
+     ========================= */
+  .light {
+    position: absolute;
+    top: -30%;
+    left: -60%;
+    width: 70%;
+    height: 160%;
+    z-index: 4;
+    pointer-events: none;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.28), transparent);
+    transform: rotate(15deg);
+    filter: blur(22px);
+    opacity: 0;
+    animation: lightSweep 2.9s cubic-bezier(0.4, 0, 0.2, 1) 0.15s forwards;
+  }
+  @keyframes lightSweep {
+    0%   { left: -70%; opacity: 0;   }
+    10%  { opacity: 0.5;  }
+    50%  { opacity: 0.35; }
+    90%  { opacity: 0.1;  }
+    100% { left: 120%; opacity: 0; }
+  }
+
+  /* =========================
+     Subtle shimmer
+     ========================= */
+  .shimmer {
+    position: absolute;
+    inset: 0;
+    z-index: 5;
+    pointer-events: none;
+    background: linear-gradient(115deg,
+      transparent 20%,
+      rgba(255,255,255,0.12) 40%,
+      rgba(255,255,255,0.2) 50%,
+      rgba(255,255,255,0.12) 60%,
+      transparent 80%);
+    background-size: 250% 250%;
+    opacity: 0;
+    animation: shimmer 2.5s ease-in-out 0.35s forwards;
+  }
+  @keyframes shimmer {
+    0%   { background-position: 180% 50%; opacity: 0;    }
+    15%  { opacity: 0.8;  }
+    60%  { opacity: 0.35; }
+    100% { background-position: -80% 50%; opacity: 0;    }
+  }
+
+  /* =========================
+     Final soft flash
+     ========================= */
+  .finish {
+    position: absolute;
+    inset: 0;
+    z-index: 6;
+    pointer-events: none;
+    background: white;
+    opacity: 0;
+    animation: finishFade 0.5s ease-out 3.2s forwards;
+  }
+  @keyframes finishFade {
+    0%   { opacity: 0.08; }
+    100% { opacity: 0;    }
+  }
+
+  .replay {
+    position: absolute;
+    bottom: -54px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: var(--btn-bg);
+    color: var(--btn-color);
+    border: 1px solid var(--btn-border);
+    padding: 8px 20px;
+    border-radius: 999px;
+    font-size: 13px;
+    cursor: pointer;
+    backdrop-filter: blur(10px);
+    transition: background 0.2s ease;
+    white-space: nowrap;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    #art { animation: none; filter: none; transform: none; opacity: 1; }
+    .glow { animation: none; }
+    .haze, .noise, .light, .shimmer, .finish { display: none; }
+  }
+</style>
+</head>
+<body>
+
+<button class="theme-toggle" id="themeBtn">ライトに切替</button>
+
+<div class="stage">
+  <div class="glow a"></div>
+  <div class="glow b"></div>
+
+  <div class="frame">
+    <canvas id="art" width="640" height="640"></canvas>
+    <div class="haze"></div>
+    <div class="noise"></div>
+    <div class="light"></div>
+    <div class="shimmer"></div>
+    <div class="finish"></div>
+  </div>
+
+  <button class="replay" id="replayBtn">もう一度生成</button>
+</div>
+
+<script>
+  const root = document.documentElement;
+  const themeBtn = document.getElementById('themeBtn');
+
+  function applyThemeLabel() {
+    const isDark = root.getAttribute('data-theme') === 'dark';
+    themeBtn.textContent = isDark ? 'ライトに切替' : 'ダークに切替';
+  }
+  const prefersLight = window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches;
+  root.setAttribute('data-theme', prefersLight ? 'light' : 'dark');
+  applyThemeLabel();
+
+  themeBtn.addEventListener('click', () => {
+    const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+    root.setAttribute('data-theme', next);
+    applyThemeLabel();
+  });
+
+  const art = document.getElementById('art');
+  const actx = art.getContext('2d');
+
+  function paintArt() {
+    const w = art.width, h = art.height;
+    const h1 = Math.random() * 360;
+    const h2 = (h1 + 60 + Math.random() * 120) % 360;
+    const h3 = (h1 + 180 + Math.random() * 80) % 360;
+
+    const g = actx.createLinearGradient(0, 0, w, h);
+    g.addColorStop(0, `hsl(${h1}, 70%, 52%)`);
+    g.addColorStop(0.5, `hsl(${h2}, 65%, 48%)`);
+    g.addColorStop(1, `hsl(${h3}, 70%, 42%)`);
+    actx.fillStyle = g;
+    actx.fillRect(0, 0, w, h);
+
+    for (let i = 0; i < 16; i++) {
+      const x = Math.random() * w, y = Math.random() * h, r = 40 + Math.random() * 170;
+      const hue = Math.random() * 360;
+      actx.fillStyle = `hsla(${hue}, 80%, 60%, ${0.2 + Math.random() * 0.35})`;
+      actx.beginPath();
+      actx.arc(x, y, r, 0, Math.PI * 2);
+      actx.fill();
+    }
+    for (let i = 0; i < 260; i++) {
+      actx.strokeStyle = `hsla(${Math.random() * 360}, 85%, 72%, ${0.08 + Math.random() * 0.18})`;
+      actx.lineWidth = 1 + Math.random() * 2;
+      const x = Math.random() * w, y = Math.random() * h;
+      actx.beginPath();
+      actx.moveTo(x, y);
+      actx.lineTo(x + (Math.random() - 0.5) * 50, y + (Math.random() - 0.5) * 50);
+      actx.stroke();
+    }
+  }
+
+  const revealSelectors = ['#art', '.haze', '.noise', '.light', '.shimmer', '.finish'];
+
+  function restartAnimations() {
+    revealSelectors.forEach(sel => {
+      const el = document.querySelector(sel);
+      if (!el) return;
+      el.style.animation = 'none';
+      void el.offsetWidth; // force reflow
+      el.style.animation = '';
+    });
+  }
+
+  function reveal() {
+    paintArt();
+    restartAnimations();
+  }
+
+  document.getElementById('replayBtn').addEventListener('click', reveal);
+  paintArt(); // 初期描画（CSSアニメーションはページ読み込み時に自動開始）
+</script>
+</body>
+</html>

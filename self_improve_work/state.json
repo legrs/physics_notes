@@ -1,0 +1,962 @@
+{
+ "started": "2026-07-08T02:37:33+00:00",
+ "history_rows": [
+  {
+   "cycle": 1,
+   "cases": 25,
+   "before": {
+    "bm25": {
+     "cases": 25,
+     "top1": 13,
+     "top1_rate": 0.52,
+     "mrr": 0.6523506493506495
+    },
+    "small": {
+     "cases": 25,
+     "top1": 25,
+     "top1_rate": 1.0,
+     "mrr": 1.0
+    },
+    "large": {
+     "cases": 25,
+     "top1": 24,
+     "top1_rate": 0.96,
+     "mrr": 0.9733333333333333
+    },
+    "hybrid": {
+     "cases": 25,
+     "top1": 23,
+     "top1_rate": 0.92,
+     "mrr": 0.96
+    }
+   },
+   "after": {
+    "bm25": {
+     "cases": 25,
+     "top1": 16,
+     "top1_rate": 0.64,
+     "mrr": 0.7330952380952381
+    },
+    "small": {
+     "cases": 25,
+     "top1": 25,
+     "top1_rate": 1.0,
+     "mrr": 1.0
+    },
+    "large": {
+     "cases": 25,
+     "top1": 24,
+     "top1_rate": 0.96,
+     "mrr": 0.9733333333333333
+    },
+    "hybrid": {
+     "cases": 25,
+     "top1": 25,
+     "top1_rate": 1.0,
+     "mrr": 1.0
+    }
+   },
+   "proposed": 2,
+   "accepted": 2,
+   "reverted": 0
+  },
+  {
+   "cycle": 6,
+   "cases": 75,
+   "before": {
+    "bm25": {
+     "cases": 75,
+     "top1": 42,
+     "top1_rate": 0.56,
+     "mrr": 0.660541921041921
+    },
+    "small": {
+     "cases": 75,
+     "top1": 70,
+     "top1_rate": 0.9333333333333333,
+     "mrr": 0.9544444444444444
+    },
+    "large": {
+     "cases": 75,
+     "top1": 65,
+     "top1_rate": 0.8666666666666667,
+     "mrr": 0.9027777777777777
+    },
+    "hybrid": {
+     "cases": 75,
+     "top1": 70,
+     "top1_rate": 0.9333333333333333,
+     "mrr": 0.9571111111111111
+    }
+   },
+   "after": {
+    "bm25": {
+     "cases": 75,
+     "top1": 45,
+     "top1_rate": 0.6,
+     "mrr": 0.7011697931697931
+    },
+    "small": {
+     "cases": 75,
+     "top1": 70,
+     "top1_rate": 0.9333333333333333,
+     "mrr": 0.9544444444444444
+    },
+    "large": {
+     "cases": 75,
+     "top1": 65,
+     "top1_rate": 0.8666666666666667,
+     "mrr": 0.9027777777777777
+    },
+    "hybrid": {
+     "cases": 75,
+     "top1": 71,
+     "top1_rate": 0.9466666666666667,
+     "mrr": 0.971111111111111
+    }
+   },
+   "proposed": 3,
+   "accepted": 2,
+   "reverted": 1
+  },
+  {
+   "cycle": 7,
+   "cases": 2676,
+   "before": {
+    "bm25": {
+     "cases": 2676,
+     "top1": 1405,
+     "top1_rate": 0.5250373692077728,
+     "mrr": 0.6385386993348308
+    },
+    "small": {
+     "cases": 2676,
+     "top1": 2113,
+     "top1_rate": 0.7896113602391629,
+     "mrr": 0.8530987685884073
+    },
+    "large": {
+     "cases": 2676,
+     "top1": 2130,
+     "top1_rate": 0.7959641255605381,
+     "mrr": 0.858264072061857
+    },
+    "hybrid": {
+     "cases": 2676,
+     "top1": 2129,
+     "top1_rate": 0.7955904334828101,
+     "mrr": 0.8565607112197062
+    }
+   },
+   "after": {
+    "bm25": {
+     "cases": 2676,
+     "top1": 1405,
+     "top1_rate": 0.5250373692077728,
+     "mrr": 0.6385386993348308
+    },
+    "small": {
+     "cases": 2676,
+     "top1": 2113,
+     "top1_rate": 0.7896113602391629,
+     "mrr": 0.8530987685884073
+    },
+    "large": {
+     "cases": 2676,
+     "top1": 2130,
+     "top1_rate": 0.7959641255605381,
+     "mrr": 0.858264072061857
+    },
+    "hybrid": {
+     "cases": 2676,
+     "top1": 2129,
+     "top1_rate": 0.7955904334828101,
+     "mrr": 0.8565607112197062
+    }
+   },
+   "proposed": 158,
+   "accepted": 0,
+   "reverted": 158
+  },
+  {
+   "cycle": 10,
+   "cases": 3232,
+   "before": {
+    "bm25": {
+     "cases": 3232,
+     "top1": 1801,
+     "top1_rate": 0.557240099009901,
+     "mrr": 0.6689148345301118
+    },
+    "small": {
+     "cases": 3232,
+     "top1": 2618,
+     "top1_rate": 0.8100247524752475,
+     "mrr": 0.8682203996060324
+    },
+    "large": {
+     "cases": 3232,
+     "top1": 2647,
+     "top1_rate": 0.8189975247524752,
+     "mrr": 0.8746645214283291
+    },
+    "hybrid": {
+     "cases": 3232,
+     "top1": 2640,
+     "top1_rate": 0.8168316831683168,
+     "mrr": 0.8725341054547748
+    }
+   },
+   "after": {
+    "bm25": {
+     "cases": 3232,
+     "top1": 1801,
+     "top1_rate": 0.557240099009901,
+     "mrr": 0.6689148345301118
+    },
+    "small": {
+     "cases": 3232,
+     "top1": 2618,
+     "top1_rate": 0.8100247524752475,
+     "mrr": 0.8682203996060324
+    },
+    "large": {
+     "cases": 3232,
+     "top1": 2647,
+     "top1_rate": 0.8189975247524752,
+     "mrr": 0.8746645214283291
+    },
+    "hybrid": {
+     "cases": 3232,
+     "top1": 2640,
+     "top1_rate": 0.8168316831683168,
+     "mrr": 0.8725341054547748
+    }
+   },
+   "proposed": 179,
+   "accepted": 0,
+   "reverted": 179
+  },
+  {
+   "cycle": 12,
+   "cases": 26,
+   "before": {
+    "bm25": {
+     "cases": 26,
+     "top1": 22,
+     "top1_rate": 0.8461538461538461,
+     "mrr": 0.9115384615384615
+    },
+    "small": {
+     "cases": 26,
+     "top1": 23,
+     "top1_rate": 0.8846153846153846,
+     "mrr": 0.9205128205128206
+    },
+    "large": {
+     "cases": 26,
+     "top1": 23,
+     "top1_rate": 0.8846153846153846,
+     "mrr": 0.9294871794871795
+    },
+    "hybrid": {
+     "cases": 26,
+     "top1": 24,
+     "top1_rate": 0.9230769230769231,
+     "mrr": 0.9519230769230769
+    }
+   },
+   "after": {
+    "bm25": {
+     "cases": 26,
+     "top1": 22,
+     "top1_rate": 0.8461538461538461,
+     "mrr": 0.9115384615384615
+    },
+    "small": {
+     "cases": 26,
+     "top1": 23,
+     "top1_rate": 0.8846153846153846,
+     "mrr": 0.9205128205128206
+    },
+    "large": {
+     "cases": 26,
+     "top1": 23,
+     "top1_rate": 0.8846153846153846,
+     "mrr": 0.9294871794871795
+    },
+    "hybrid": {
+     "cases": 26,
+     "top1": 24,
+     "top1_rate": 0.9230769230769231,
+     "mrr": 0.9519230769230769
+    }
+   },
+   "proposed": 2,
+   "accepted": 0,
+   "reverted": 2
+  },
+  {
+   "cycle": 13,
+   "cases": 1889,
+   "before": {
+    "bm25": {
+     "cases": 1889,
+     "top1": 1082,
+     "top1_rate": 0.5727898358920064,
+     "mrr": 0.6893927246197818
+    },
+    "small": {
+     "cases": 1889,
+     "top1": 1550,
+     "top1_rate": 0.8205399682371625,
+     "mrr": 0.8767451991651694
+    },
+    "large": {
+     "cases": 1889,
+     "top1": 1614,
+     "top1_rate": 0.8544203282159873,
+     "mrr": 0.9004705076199642
+    },
+    "hybrid": {
+     "cases": 1889,
+     "top1": 1589,
+     "top1_rate": 0.8411858125992588,
+     "mrr": 0.8925828067448378
+    }
+   },
+   "after": {
+    "bm25": {
+     "cases": 1889,
+     "top1": 1082,
+     "top1_rate": 0.5727898358920064,
+     "mrr": 0.6893927246197818
+    },
+    "small": {
+     "cases": 1889,
+     "top1": 1550,
+     "top1_rate": 0.8205399682371625,
+     "mrr": 0.8767451991651694
+    },
+    "large": {
+     "cases": 1889,
+     "top1": 1614,
+     "top1_rate": 0.8544203282159873,
+     "mrr": 0.9004705076199642
+    },
+    "hybrid": {
+     "cases": 1889,
+     "top1": 1589,
+     "top1_rate": 0.8411858125992588,
+     "mrr": 0.8925828067448378
+    }
+   },
+   "proposed": 30,
+   "accepted": 0,
+   "reverted": 30
+  },
+  {
+   "cycle": 14,
+   "cases": 2290,
+   "before": {
+    "bm25": {
+     "cases": 2290,
+     "top1": 1331,
+     "top1_rate": 0.5812227074235807,
+     "mrr": 0.6991328465343701
+    },
+    "small": {
+     "cases": 2290,
+     "top1": 1915,
+     "top1_rate": 0.8362445414847162,
+     "mrr": 0.8876753008812021
+    },
+    "large": {
+     "cases": 2290,
+     "top1": 1981,
+     "top1_rate": 0.8650655021834062,
+     "mrr": 0.90842022084373
+    },
+    "hybrid": {
+     "cases": 2290,
+     "top1": 2013,
+     "top1_rate": 0.8790393013100437,
+     "mrr": 0.9170750527192527
+    }
+   },
+   "after": {
+    "bm25": {
+     "cases": 2290,
+     "top1": 1331,
+     "top1_rate": 0.5812227074235807,
+     "mrr": 0.6991328465343701
+    },
+    "small": {
+     "cases": 2290,
+     "top1": 1915,
+     "top1_rate": 0.8362445414847162,
+     "mrr": 0.8876753008812021
+    },
+    "large": {
+     "cases": 2290,
+     "top1": 1981,
+     "top1_rate": 0.8650655021834062,
+     "mrr": 0.90842022084373
+    },
+    "hybrid": {
+     "cases": 2290,
+     "top1": 2013,
+     "top1_rate": 0.8790393013100437,
+     "mrr": 0.9170750527192527
+    }
+   },
+   "proposed": 30,
+   "accepted": 0,
+   "reverted": 30
+  },
+  {
+   "cycle": 15,
+   "cases": 2651,
+   "before": {
+    "bm25": {
+     "cases": 2651,
+     "top1": 1555,
+     "top1_rate": 0.5865711052433044,
+     "mrr": 0.7045027912667612
+    },
+    "small": {
+     "cases": 2651,
+     "top1": 2252,
+     "top1_rate": 0.8494907582044512,
+     "mrr": 0.8969262720645269
+    },
+    "large": {
+     "cases": 2651,
+     "top1": 2325,
+     "top1_rate": 0.8770275367785741,
+     "mrr": 0.9164846471676097
+    },
+    "hybrid": {
+     "cases": 2651,
+     "top1": 2301,
+     "top1_rate": 0.8679743493021501,
+     "mrr": 0.911564881805669
+    }
+   },
+   "after": {
+    "bm25": {
+     "cases": 2651,
+     "top1": 1618,
+     "top1_rate": 0.6103357223689174,
+     "mrr": 0.7284639310504233
+    },
+    "small": {
+     "cases": 2651,
+     "top1": 2252,
+     "top1_rate": 0.8494907582044512,
+     "mrr": 0.8969262720645269
+    },
+    "large": {
+     "cases": 2651,
+     "top1": 2325,
+     "top1_rate": 0.8770275367785741,
+     "mrr": 0.9164846471676097
+    },
+    "hybrid": {
+     "cases": 2651,
+     "top1": 2321,
+     "top1_rate": 0.8755186721991701,
+     "mrr": 0.9181224176425286
+    }
+   },
+   "proposed": 30,
+   "accepted": 28,
+   "reverted": 2
+  },
+  {
+   "cycle": 16,
+   "cases": 2934,
+   "before": {
+    "bm25": {
+     "cases": 2934,
+     "top1": 1829,
+     "top1_rate": 0.6233810497614178,
+     "mrr": 0.7384091760056068
+    },
+    "small": {
+     "cases": 2934,
+     "top1": 2504,
+     "top1_rate": 0.8534423994546694,
+     "mrr": 0.8989863834327052
+    },
+    "large": {
+     "cases": 2934,
+     "top1": 2578,
+     "top1_rate": 0.8786639400136332,
+     "mrr": 0.9170788410499292
+    },
+    "hybrid": {
+     "cases": 2934,
+     "top1": 2606,
+     "top1_rate": 0.8882072256305386,
+     "mrr": 0.924562425744511
+    }
+   },
+   "after": {
+    "bm25": {
+     "cases": 2934,
+     "top1": 1849,
+     "top1_rate": 0.6301976823449216,
+     "mrr": 0.7450161534205401
+    },
+    "small": {
+     "cases": 2934,
+     "top1": 2504,
+     "top1_rate": 0.8534423994546694,
+     "mrr": 0.8989863834327052
+    },
+    "large": {
+     "cases": 2934,
+     "top1": 2578,
+     "top1_rate": 0.8786639400136332,
+     "mrr": 0.9170788410499292
+    },
+    "hybrid": {
+     "cases": 2934,
+     "top1": 2613,
+     "top1_rate": 0.8905930470347648,
+     "mrr": 0.9260794710578517
+    }
+   },
+   "proposed": 29,
+   "accepted": 15,
+   "reverted": 14
+  }
+ ],
+ "cycle": 16,
+ "accepted": {
+  "cf3e93f1-45d8-4d1e-9853-107d25f41e4b": {
+   "keywords": [],
+   "synonyms": [
+    "こうりつ",
+    "わだち"
+   ],
+   "questions": []
+  },
+  "82d38d36-5012-4a4f-9b88-1ac9a578845f": {
+   "keywords": [],
+   "synonyms": [
+    "交電流",
+    "交電圧"
+   ],
+   "questions": []
+  },
+  "26022ca9-6d23-43cb-899b-00fea1d18a2f": {
+   "keywords": [
+    "単位立方根の和"
+   ],
+   "synonyms": [
+    "ωの3乗が1になる理由",
+    "複素数立方根の和"
+   ],
+   "questions": [
+    "周の合い私 1 合の実の解数"
+   ]
+  },
+  "08012f4b-3be4-4283-907d-984d2f391b5a": {
+   "keywords": [],
+   "synonyms": [
+    "角振れ速度の意味",
+    "角振れ速度の求め方",
+    "角振れ速度の計算方法"
+   ],
+   "questions": []
+  },
+  "dbb79c77-491d-48ae-b100-7b0993972219": {
+   "keywords": [
+    "角速度"
+   ],
+   "synonyms": [
+    "角速度の二乗",
+    "w の 2 乗",
+    "ω 二乗"
+   ],
+   "questions": []
+  },
+  "700e8935-8b42-40c5-a625-abd07b048769": {
+   "keywords": [],
+   "synonyms": [
+    "電流を妨げる力",
+    "電流を止める力",
+    "電流を妨げる"
+   ],
+   "questions": []
+  },
+  "634415a9-147c-4585-89af-8028451c644c": {
+   "keywords": [],
+   "synonyms": [
+    "積分区間"
+   ],
+   "questions": [
+    "電荷移動量 公式 積分から"
+   ]
+  },
+  "cbbfa55b-3b47-4b66-af27-2f1bdbaeb083": {
+   "keywords": [],
+   "synonyms": [
+    "静電引力"
+   ],
+   "questions": [
+    "電子は電荷 力 で移動する"
+   ]
+  },
+  "de4320c7-d2bc-4930-8644-6f5aca74e16e": {
+   "keywords": [],
+   "synonyms": [
+    "電気を使う時間の計算"
+   ],
+   "questions": [
+    "電気を使う時間の計算式"
+   ]
+  },
+  "b1b2d8c6-ec53-43e9-a649-c18fd195fce1": {
+   "keywords": [
+    "直列接続",
+    "合成抵抗"
+   ],
+   "synonyms": [
+    "合成抵抗値"
+   ],
+   "questions": [
+    "抵抗 並列ではなく 直列の合成抵抗式"
+   ]
+  },
+  "46fff4d4-f039-49ff-ad5e-a8adf6a5719e": {
+   "keywords": [
+    "精密測定"
+   ],
+   "synonyms": [
+    "正確に測る",
+    "高精度に測る",
+    "細かく測る"
+   ],
+   "questions": [
+    "抵抗値を正確に測る方法"
+   ]
+  },
+  "3b7ab6ee-9a7d-4ac6-a2ce-055e9f7b96f4": {
+   "keywords": [
+    "ベクトル"
+   ],
+   "synonyms": [
+    "ベクトル量"
+   ],
+   "questions": []
+  },
+  "a1fa0328-d4bb-43e9-b04f-cfd92bdae036": {
+   "keywords": [],
+   "synonyms": [],
+   "questions": [
+    "1 加 omega 加 omega 二乗 加 omega 三乗 が 0 になる 理由"
+   ]
+  },
+  "027ddb50-7629-4c07-8aa2-852bfa2d7100": {
+   "keywords": [],
+   "synonyms": [],
+   "questions": [
+    "コンデンサー 電場 仕組み"
+   ]
+  },
+  "f9027dfa-2ffb-4429-b812-95d6a9903240": {
+   "keywords": [],
+   "synonyms": [],
+   "questions": [
+    "抵抗を流れる電流と電圧の関係 なぜ"
+   ]
+  },
+  "477f8546-af77-46f3-b670-c2adf4b64384": {
+   "keywords": [],
+   "synonyms": [],
+   "questions": [
+    "電気を貯めるものとは"
+   ]
+  },
+  "061aacd9-6c35-4f72-8ed1-4a93a511cccf": {
+   "keywords": [],
+   "synonyms": [],
+   "questions": [
+    "ジュール熱 どれくらい"
+   ]
+  }
+ },
+ "cooldown_until": {},
+ "fix_attempts": {
+  "8374c9f5-d863-44f5-bc08-50151b20c833": 1,
+  "609fdfbf-8694-4f9f-95e1-86f232b61a92": 1,
+  "dbb79c77-491d-48ae-b100-7b0993972219": 1,
+  "26022ca9-6d23-43cb-899b-00fea1d18a2f": 1,
+  "08012f4b-3be4-4283-907d-984d2f391b5a": 1,
+  "91826d15-38f0-4e29-9e7d-879c72730d01": 2,
+  "b08037c3-e29d-4dcf-85f4-2235133b2803": 2,
+  "0f03d956-0d3e-4466-9b99-f2823fd54ea6": 2,
+  "0cf1794d-5fbe-47cc-8ae4-754829d2cb6f": 0,
+  "4e84b4eb-7eed-42c6-b55c-a892c2696292": 0,
+  "027ddb50-7629-4c07-8aa2-852bfa2d7100": 2,
+  "a641501a-2e6f-4009-b6e9-474f1a21c6fc": 2,
+  "700e8935-8b42-40c5-a625-abd07b048769": 1,
+  "b5a191e9-ef1b-4664-8886-04ac100e951c": 1,
+  "bd0dd5b0-938d-4c1c-9ea8-05b0cedf4e16": 1,
+  "ddb5a799-014e-48ba-b14c-bf04fe41ff5c": 2,
+  "92fdd3b6-7b86-44be-9378-b1483214eafc": 2,
+  "cf3e93f1-45d8-4d1e-9853-107d25f41e4b": 1,
+  "88993b57-9db7-4a16-8f68-efae36099aa6": 0,
+  "82d38d36-5012-4a4f-9b88-1ac9a578845f": 0,
+  "1238adb1-2b26-40ed-87fa-3140d636fe10": 2,
+  "f9027dfa-2ffb-4429-b812-95d6a9903240": 1,
+  "71851844-af53-4d65-8774-1041c8642fdc": 2,
+  "de4320c7-d2bc-4930-8644-6f5aca74e16e": 1,
+  "e94eb68a-c019-4f7d-a1f1-e282f39f3e35": 2,
+  "039109b3-5cbd-47f4-b2c8-fc14c1522623": 1,
+  "212f954e-8313-45b1-b8a7-7d5be7d2a776": 1,
+  "1cfe6d3d-e3d7-466a-af45-c5d14aaafc9c": 2,
+  "7e75072a-0ede-4c7a-ad90-56cfe16806c4": 1,
+  "ff9ce630-f316-41b1-8cb6-4bac61c7f918": 1
+ },
+ "record_status": {
+  "2e7f2483-54ac-4c28-9b19-e3f2e58fdc04": "pass",
+  "06dc34d9-f274-480f-9564-3f7e963cb3c4": "fail",
+  "ddb5a799-014e-48ba-b14c-bf04fe41ff5c": "fail",
+  "670e65dd-ddb7-4d06-8c20-105dfb8773b9": "pass",
+  "25d19876-e5cc-4d79-bd3d-cce7a2c3c333": "pass",
+  "a6000dad-3056-4067-b6be-f9a9a1c08b9b": "pass",
+  "8c96db96-98b9-416c-9b7e-0d8ccccaf3f7": "pass",
+  "8374c9f5-d863-44f5-bc08-50151b20c833": "fail",
+  "eefff478-ed4a-4958-a36b-7bf0d87c8d73": "fail",
+  "609fdfbf-8694-4f9f-95e1-86f232b61a92": "fail",
+  "0cf1794d-5fbe-47cc-8ae4-754829d2cb6f": "fail",
+  "d4e139f2-10bf-41ef-b9b6-1100a6c88692": "fail",
+  "9417d235-1eb8-4268-b0da-a0df78b91ab7": "pass",
+  "3b7ab6ee-9a7d-4ac6-a2ce-055e9f7b96f4": "fail",
+  "ada3e117-86c4-41e9-ba72-0146ac9cabd3": "pass",
+  "0c21fc91-6bf9-4fa9-882c-820f763b1d97": "fail",
+  "4e84b4eb-7eed-42c6-b55c-a892c2696292": "fail",
+  "0271b48f-0d66-47be-921e-f6bb8fb2c447": "pass",
+  "099feafc-095e-45a6-9f19-252d91975495": "pass",
+  "9722ed8e-a4b0-45da-817e-ea429475297e": "fail",
+  "294c1dca-855d-45da-8182-49b366f5db9e": "pass",
+  "92fdd3b6-7b86-44be-9378-b1483214eafc": "fail",
+  "bdab0bca-e087-4dda-a162-ade0cd21886e": "fail",
+  "db349d53-3d11-48fa-adf0-33a811b189bf": "fail",
+  "610bcd3a-888e-4d9f-842f-bc7c95e7782f": "pass",
+  "b0fa0eaf-9077-4800-b98b-4c6f276effd1": "fail",
+  "cf3e93f1-45d8-4d1e-9853-107d25f41e4b": "fail",
+  "6c38f2bb-814b-4516-b167-71eac87fd098": "pass",
+  "2f55b78d-1869-4eb0-9962-88e66897b770": "fail",
+  "489b551b-15df-4700-87a7-44b01257d0b0": "fail",
+  "dd12d277-1c2a-466d-9ef1-a5c00a0a8300": "pass",
+  "2eb42840-5e10-4e5a-9b2f-5e127012bac2": "pass",
+  "3acc4b9d-f325-4d22-92e0-bb93ad050ad5": "fail",
+  "5d96e9be-9a12-4890-b5f8-320c65e6e850": "pass",
+  "212f954e-8313-45b1-b8a7-7d5be7d2a776": "fail",
+  "b08037c3-e29d-4dcf-85f4-2235133b2803": "fail",
+  "e0780c5e-3896-4ac5-9852-6aa2f9df72bf": "fail",
+  "4d2ca30c-995e-400e-941d-7628efa3a848": "pass",
+  "d5105824-ea03-4267-aa7e-1efde6b3ae5b": "fail",
+  "88993b57-9db7-4a16-8f68-efae36099aa6": "fail",
+  "09ed253e-5720-4d05-8e17-c7d2f368f3ed": "pass",
+  "a6892007-ebde-4e1a-a557-c2915a39f023": "fail",
+  "26eeb8e6-ec10-4104-a5e2-1d6972107eae": "pass",
+  "145c5f9d-fec2-4fe3-9590-54740977b605": "pass",
+  "7eab3cfb-1469-4ba7-babb-ae499a4c9659": "pass",
+  "2690d453-2563-4573-ac84-3b3de0b01e8f": "fail",
+  "64685dc0-0804-4472-b238-bdccae3126dc": "fail",
+  "b8310eb1-cb8a-46ab-a491-30a0bae665b4": "pass",
+  "ad3680a4-2b95-4bfa-a375-328621c20ba6": "fail",
+  "9d4952b6-2d5b-4f44-b734-eddbf78530f8": "fail",
+  "592cf2fb-e97f-4abc-ad5a-bae551fbeceb": "fail",
+  "abf5ea05-8577-4fd9-be11-1fa38f68a8dc": "pass",
+  "1cbc147c-2d86-47cf-83bc-d5d5388c5579": "pass",
+  "a8f691ab-44cb-422b-96a9-1e24edceb2b6": "pass",
+  "90ca5515-61be-4bd9-886c-a560fb155114": "fail",
+  "481ca0ab-25d4-41b4-ac3f-5f691731b2f3": "pass",
+  "6de94ba3-c9f7-427a-b1a4-c4a31cfd4c10": "fail",
+  "1cfe6d3d-e3d7-466a-af45-c5d14aaafc9c": "fail",
+  "ec2c7536-5337-4c74-ae24-6b2351bbd775": "pass",
+  "8c277d43-9a25-4ca1-8ae8-baf9308ca519": "pass",
+  "2006a9ab-6577-42f6-8f67-ef7bebe08d33": "pass",
+  "a4087ea2-bbbd-4dd2-a71c-40de4d744e1a": "pass",
+  "8f364b63-18e2-4f9e-934f-0d816cdd031d": "pass",
+  "420b15bf-6188-4820-93b6-e7ef146d10df": "fail",
+  "6fbdf509-5b21-4c22-a9ba-ee2f3ec23112": "pass",
+  "608d9ea6-1490-4837-bcb4-67fe0af77953": "pass",
+  "5cc953b7-c728-413f-a6c7-b6c1d1e35b54": "fail",
+  "1871867e-3faa-4912-8477-0c2f26c74d01": "fail",
+  "477f8546-af77-46f3-b670-c2adf4b64384": "fail",
+  "9b2f6c3c-47b2-400c-8f99-379b063099bc": "fail",
+  "f5e7417c-780a-4e1c-83b9-4624cf6687ca": "fail",
+  "6c292f67-6842-4c27-ae37-052de60d9707": "fail",
+  "6690ac93-ee9e-4553-91e6-c83f64e195ef": "fail",
+  "d86e062c-5c14-4381-a901-2ba06e26545e": "fail",
+  "c3e7adcd-1b33-4eb7-afce-bdb7da7951e5": "fail",
+  "b70c425b-6c96-4b53-b328-07846994f5b7": "fail",
+  "1d74b92b-cf56-4bba-bdba-01474fe93901": "fail",
+  "027ddb50-7629-4c07-8aa2-852bfa2d7100": "fail",
+  "b79031a3-4ad8-4404-afa3-4b8c4bc69e65": "fail",
+  "af39beee-99ae-4eec-9ebf-f563296f08d2": "fail",
+  "edd878f2-f358-47e1-9de5-5b52d04e2f5f": "fail",
+  "df6347e2-4db3-475d-a2eb-9b5efcdf10ca": "fail",
+  "82d38d36-5012-4a4f-9b88-1ac9a578845f": "fail",
+  "414f0337-da02-4fef-8e11-a90f7e2a7bd5": "fail",
+  "b4ec42cb-6ca3-4b36-a242-1f8a12af21a9": "fail",
+  "634415a9-147c-4585-89af-8028451c644c": "fail",
+  "1eead365-fb8c-4cc1-aaad-44433e13501f": "fail",
+  "9dcbecf3-cd42-4c44-82c4-364c2888d68c": "pass",
+  "7e75072a-0ede-4c7a-ad90-56cfe16806c4": "fail",
+  "d0fae440-5b6d-4500-8b16-0545f94f62c6": "fail",
+  "cd09a5bc-4238-4bb1-b914-d62ce94698a4": "fail",
+  "0686587c-9245-4e66-ad94-10f64d82bf75": "pass",
+  "d391e806-efe8-4875-ba5f-1d742e93bae1": "pass",
+  "1238adb1-2b26-40ed-87fa-3140d636fe10": "fail",
+  "cc6170d9-2ff7-4643-b095-0a094de13ee7": "fail",
+  "ae103287-9486-4fc6-ac1e-d5cf84a912c8": "fail",
+  "50c918b8-d269-4333-907f-23bcc4581a29": "fail",
+  "45e72069-e833-4182-b569-9a4d41c3eb48": "pass",
+  "179eef99-0699-42b1-bd29-7f74687a983f": "fail",
+  "b0cf93be-334a-495f-b444-91cf411c2069": "fail",
+  "f9027dfa-2ffb-4429-b812-95d6a9903240": "fail",
+  "27d59ce7-dbb6-42b8-8093-44dc8b9d91df": "fail",
+  "0f03d956-0d3e-4466-9b99-f2823fd54ea6": "fail",
+  "bd920f0e-dc7a-46c1-9a5e-a90ada518083": "pass",
+  "b5e685b0-8ce8-4937-a553-62106d9b0c5c": "pass",
+  "fce8e903-5718-471f-bc1f-fc3482976d5d": "fail",
+  "cbbfa55b-3b47-4b66-af27-2f1bdbaeb083": "fail",
+  "5c1209e1-bc67-4027-b63e-b6e62c8e8cdf": "pass",
+  "71851844-af53-4d65-8774-1041c8642fdc": "fail",
+  "7fcec90d-25eb-42ff-a6ca-1925d59415e0": "pass",
+  "700e8935-8b42-40c5-a625-abd07b048769": "fail",
+  "7cb7bcbf-21bc-4464-8d25-ba32af043515": "fail",
+  "17eb26ca-14ca-4bd3-a1fa-4083e02509d9": "pass",
+  "26022ca9-6d23-43cb-899b-00fea1d18a2f": "fail",
+  "5f79262a-37b3-4a84-aa4c-17a7fad1a1a1": "pass",
+  "dbb79c77-491d-48ae-b100-7b0993972219": "fail",
+  "a753ef5f-92eb-4bea-8c31-3f214194b7b2": "fail",
+  "a641501a-2e6f-4009-b6e9-474f1a21c6fc": "fail",
+  "a1fa0328-d4bb-43e9-b04f-cfd92bdae036": "fail",
+  "aca38d3d-09bf-42f9-9860-dace297c99da": "fail",
+  "08012f4b-3be4-4283-907d-984d2f391b5a": "fail",
+  "91826d15-38f0-4e29-9e7d-879c72730d01": "fail",
+  "b5a191e9-ef1b-4664-8886-04ac100e951c": "fail",
+  "f7721bea-115f-455b-b876-1ee0f865caef": "pass",
+  "bcb985e7-1fff-4432-85d0-11e6e44c5280": "fail",
+  "dd35478b-406a-4548-a0b2-45477ff93fa0": "fail",
+  "f92d8f4a-3d51-4584-90fb-2b4a60cecae4": "fail",
+  "0d846d25-ef02-4ded-a668-64c5accb6ac5": "fail",
+  "7b191f20-ba90-454f-9cb7-78cf2c32d381": "fail",
+  "061aacd9-6c35-4f72-8ed1-4a93a511cccf": "fail",
+  "de4320c7-d2bc-4930-8644-6f5aca74e16e": "fail",
+  "3e1b0df7-e092-4478-869a-e6442150b847": "fail",
+  "bd0dd5b0-938d-4c1c-9ea8-05b0cedf4e16": "fail",
+  "dd7bc463-f7f5-4653-b4b7-0ca18368c5db": "fail",
+  "31b2bdb9-6aea-4c49-b868-03a4025a0a9a": "pass",
+  "68611b29-b6d3-4a4a-8d1b-ed9d8da3632d": "fail",
+  "022d047c-f53e-4107-8661-3a7c8bfadc30": "fail",
+  "57bedb26-7fee-4a92-ae5d-6adccf1e1e18": "fail",
+  "4193b42a-f1f2-4a0e-924f-2f9387228d1f": "fail",
+  "e8f59037-4f67-4d67-9d4b-866ff76d25ad": "fail",
+  "f74129c9-f299-4688-8d4b-35a3befc076e": "pass",
+  "00156a3e-6a5b-4b9c-83ef-807eeba4e5f1": "pass",
+  "072f9869-6598-4dd9-b5d3-11e49d5f2d5b": "fail",
+  "226c9f0f-7332-46aa-8d8c-b00e9432bdcf": "pass",
+  "900fecb1-63b1-4b1e-840b-c34cc9c62121": "fail",
+  "e94eb68a-c019-4f7d-a1f1-e282f39f3e35": "fail",
+  "0589c8d5-5731-4243-b576-4f42ac2912b0": "fail",
+  "a26ad16c-57a1-4ebf-a8fa-7ea8ef086d24": "pass",
+  "c662090a-a312-4d1e-99c9-e9bf6d79d40c": "pass",
+  "b1b2d8c6-ec53-43e9-a649-c18fd195fce1": "fail",
+  "21d3a116-dd2c-4702-9195-a8f0464ee274": "fail",
+  "2d7c544d-9417-4c9c-a340-66306c245881": "fail",
+  "8b736251-6d46-4df9-9a4d-c0238ce29257": "fail",
+  "ae713736-e0a5-49f0-b172-b806e0b03215": "fail",
+  "84430dc4-dcd5-4e7d-a2d3-9bb978cbd45c": "fail",
+  "84a0f469-e900-4db7-b160-e0bde5ed7436": "pass",
+  "3ad64a02-a850-4e2e-bd7a-4baa7d884fd1": "pass",
+  "a816c0cc-d879-48cb-baf3-4f33a0b0e31c": "fail",
+  "1217dcbc-d8b4-4dfb-9d98-afd8de5eea73": "fail",
+  "d0def9c4-85d5-4b61-abe2-9bbaab2be265": "pass",
+  "3f463f10-aae9-49a3-91cc-d13e6484b04c": "pass",
+  "0fc51b91-0dd2-407f-be80-357f7abc8120": "pass",
+  "5caa16cf-4fba-4ed2-9e90-59144fe25f32": "pass",
+  "9561bc97-f472-48a4-9b74-f61ed7321bf4": "fail",
+  "17bd8cf5-dac2-40d0-b64d-1e3f33d0080f": "fail",
+  "8ccb6720-2e14-412f-b718-80e70790ea22": "fail",
+  "abb17013-e6a0-42ad-ab1a-0b48f3c69605": "pass",
+  "0000dde5-9f94-4d03-8dc6-0e7b8479c84c": "fail",
+  "9bd79eb7-96fa-4eb0-b339-87f95a8b09a5": "fail",
+  "8a8e8629-f4f7-4d20-b67d-a13dd5a506c9": "pass",
+  "039109b3-5cbd-47f4-b2c8-fc14c1522623": "fail",
+  "46fff4d4-f039-49ff-ad5e-a8adf6a5719e": "pass",
+  "9c77bba8-6b31-4e64-a0d3-91ac4593e1c8": "pass",
+  "f5ded186-bc5f-4f5a-a596-d5c51e59a58a": "fail",
+  "07c671ca-f4be-47dd-b3da-b972253fd6a4": "pass",
+  "641e7e3b-7dc1-4898-9b24-a0145a018592": "pass",
+  "dcb96541-e3bd-4feb-828a-bef760633971": "fail",
+  "73ddad03-295c-44ab-bf8a-fe0d4ec75d14": "pass",
+  "fe6e1ae6-020c-4662-8db5-6c7b5d3ed79d": "pass",
+  "f2efcd49-b008-4f6b-a605-21e3070a2ed3": "pass",
+  "833cc493-d793-4139-970f-565cc9b2e590": "fail",
+  "0f94dfc7-cedd-408e-804c-1b73cbe510f1": "pass",
+  "d412fd7b-25af-4c3a-b857-ca923bd73589": "fail",
+  "0dd824ad-087e-4d61-9422-6b1cf6c8fa34": "fail",
+  "1dc2adec-c14a-43be-9a54-578680316fde": "fail",
+  "60df3e35-6449-4b46-9496-95c6957bf94e": "fail",
+  "49fc0fb3-84c3-4156-9b85-b18942b217d4": "fail",
+  "6ba83534-b654-4710-b551-563c4e6e19f0": "pass",
+  "7c826cbb-9102-4337-86ec-a5b4b2a9a739": "pass",
+  "4e7db33c-3176-4dc2-bf01-34091a9b9a91": "pass",
+  "15de7bb0-7abe-4b29-afed-472406e621b1": "pass",
+  "6b7059f7-84dc-4286-9e35-94b56a22ec0a": "fail",
+  "e78de92a-52e2-4825-a9f0-f29955969f6a": "fail",
+  "c0b93f89-1c92-4950-ab5b-2103bd2e78e7": "fail",
+  "f04c7135-d34f-4a38-bd12-17d35ac845e5": "fail",
+  "ceea56f6-34f4-4a50-ad1f-b4cd81466764": "fail",
+  "8363d0fb-4465-486b-b010-246d4282415d": "fail",
+  "ce63c80b-db29-4d48-a21a-d900ac79b7ed": "pass",
+  "90a9ddb3-5538-40cd-a822-293bb75a9257": "fail",
+  "6d96f47f-63a6-4392-b378-4838ff501878": "pass",
+  "ed1644be-deba-4f44-addf-2393739144c0": "pass",
+  "382e05f9-40f1-4968-b94a-8ad1fe2a1404": "fail",
+  "e2a56bb4-3625-43e1-b960-4933935bc9f8": "fail",
+  "234c8768-0451-4aa7-ac31-b22b9d1db43c": "pass",
+  "c2abde94-e7b1-4aa7-ba57-3b904bbcbfb1": "pass",
+  "3aaa6e26-afd2-45f3-9828-9a7a27379ffc": "pass",
+  "dd3fea91-7231-4b25-90a7-59ce24b24296": "fail",
+  "9533db00-65b6-4904-b7d0-78b85c7e6c75": "fail",
+  "8f55e557-a683-47db-b1c7-58e0efcbf645": "pass",
+  "45b6d8a8-cfaa-4529-81e9-3331fd78400a": "pass",
+  "c058875a-3294-413b-a3af-2aebcee72d4d": "fail",
+  "25ef1441-0777-4151-a4bb-bdd3bc3c571e": "fail",
+  "f56153c5-4d6b-4e96-a21f-bdf0e865cdda": "pass",
+  "6844065b-cf72-4260-b2fc-75671fa35d31": "fail",
+  "ec8d6a4e-5c10-4041-a66e-e44c671d1d37": "pass",
+  "1b77cc51-3114-4e17-af74-423dcc99855a": "pass",
+  "2f65a9fb-5e5f-435b-be2e-43a7cd975025": "pass",
+  "fad61c2a-7303-4f3b-944f-6aa37eb35bca": "fail",
+  "99d9a922-b524-4833-b6e1-e4647bcaedea": "fail",
+  "8e943531-9d56-47f4-81ca-380c986acc0f": "fail",
+  "fcb95124-1a0a-4e78-98c4-0c59b8c04981": "pass",
+  "9f923f42-401a-4230-bfc9-0b6d711a6ee9": "fail",
+  "ff9ce630-f316-41b1-8cb6-4bac61c7f918": "fail",
+  "33cd2181-6745-4293-aab1-9eec65b5d563": "pass",
+  "f6b0b46b-d6db-4bf7-8e98-69d92903f143": "pass"
+ },
+ "tuned_weights": {
+  "weights": {
+   "bm25": 0.5,
+   "small": 1.5,
+   "large": 3.0
+  },
+  "top1": 1799,
+  "mrr": 0.9317689674660941,
+  "cases": 2000
+ }
+}
