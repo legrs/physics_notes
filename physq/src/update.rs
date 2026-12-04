@@ -117,6 +117,61 @@ fn companion_asset_name() -> Option<&'static str> {
     }
 }
 
+/// Release ordering. Plain SemVer compares an alphanumeric prerelease
+/// identifier as text, so `0.1.5-rc10 < 0.1.5-rc9` — the beta channel would
+/// then keep offering rc9 after rc10 shipped, and the downgrade guard would
+/// call rc10 "older" than rc9. Identifiers shaped `<letters><digits>` (this
+/// project's `rcN`) are compared by prefix, then numerically; everything
+/// else falls back to SemVer's own rules (and a release still outranks
+/// every one of its prereleases).
+pub fn release_cmp(a: &Version, b: &Version) -> std::cmp::Ordering {
+    use std::cmp::Ordering;
+    let core = (a.major, a.minor, a.patch).cmp(&(b.major, b.minor, b.patch));
+    if core != Ordering::Equal {
+        return core;
+    }
+    match (a.pre.is_empty(), b.pre.is_empty()) {
+        (true, true) => return Ordering::Equal,
+        (true, false) => return Ordering::Greater,
+        (false, true) => return Ordering::Less,
+        (false, false) => {}
+    }
+    fn split(id: &str) -> Option<(&str, u64)> {
+        let digits_at = id.find(|c: char| c.is_ascii_digit())?;
+        let (prefix, digits) = id.split_at(digits_at);
+        if prefix.is_empty() || !digits.bytes().all(|b| b.is_ascii_digit()) {
+            return None;
+        }
+        Some((prefix, digits.parse().ok()?))
+    }
+    let mut ai = a.pre.as_str().split('.');
+    let mut bi = b.pre.as_str().split('.');
+    loop {
+        match (ai.next(), bi.next()) {
+            (None, None) => return a.cmp(b),
+            (None, Some(_)) => return Ordering::Less,
+            (Some(_), None) => return Ordering::Greater,
+            (Some(x), Some(y)) => {
+                let ord = match (split(x), split(y)) {
+                    (Some((px, nx)), Some((py, ny))) => px.cmp(py).then(nx.cmp(&ny)),
+                    _ => {
+                        // Defer to SemVer for this identifier pair.
+                        let vx = Version::parse(&format!("0.0.0-{x}"));
+                        let vy = Version::parse(&format!("0.0.0-{y}"));
+                        match (vx, vy) {
+                            (Ok(vx), Ok(vy)) => vx.cmp(&vy),
+                            _ => x.cmp(y),
+                        }
+                    }
+                };
+                if ord != Ordering::Equal {
+                    return ord;
+                }
+            }
+        }
+    }
+}
+
 fn parse_tag_version(tag: &str) -> Option<Version> {
     Version::parse(tag.strip_prefix(TAG_PREFIX)?).ok()
 }
@@ -155,7 +210,10 @@ fn pick_best<'a>(
         {
             continue;
         }
-        if best.as_ref().is_none_or(|(bv, _)| v > *bv) {
+        if best
+            .as_ref()
+            .is_none_or(|(bv, _)| release_cmp(&v, bv).is_gt())
+        {
             best = Some((v, r));
         }
     }
@@ -457,6 +515,31 @@ mod tests {
             Version::parse("0.1.2-rc1").unwrap(),
             "beta includes the rc and it's newer"
         );
+    }
+
+    #[test]
+    fn rc_numbers_compare_numerically() {
+        let v = |s: &str| Version::parse(s).unwrap();
+        use std::cmp::Ordering::*;
+        assert_eq!(release_cmp(&v("0.1.5-rc10"), &v("0.1.5-rc9")), Greater);
+        assert_eq!(release_cmp(&v("0.1.5-rc2"), &v("0.1.5-rc2")), Equal);
+        assert_eq!(release_cmp(&v("0.1.5"), &v("0.1.5-rc10")), Greater);
+        assert_eq!(release_cmp(&v("0.1.4"), &v("0.1.5-rc1")), Less);
+        assert_eq!(release_cmp(&v("0.2.0-rc1"), &v("0.1.9")), Greater);
+        // non-rcN identifiers keep SemVer's rules
+        assert_eq!(release_cmp(&v("1.0.0-alpha"), &v("1.0.0-beta")), Less);
+        assert_eq!(release_cmp(&v("1.0.0-alpha.1"), &v("1.0.0-alpha")), Greater);
+        assert_eq!(release_cmp(&v("1.0.0-1"), &v("1.0.0-2")), Less);
+    }
+
+    #[test]
+    fn beta_channel_picks_rc10_over_rc9() {
+        let releases = vec![
+            release("physq-v0.1.5-rc9", false, &[ASSET]),
+            release("physq-v0.1.5-rc10", false, &[ASSET]),
+        ];
+        let (v, _) = pick_best(&releases, true, ASSET).unwrap();
+        assert_eq!(v, Version::parse("0.1.5-rc10").unwrap());
     }
 
     #[test]

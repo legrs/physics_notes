@@ -172,6 +172,12 @@ fn load_ctx(cfg: &Config, args: &EvalArgs, weights: CustomWeights) -> Result<Eva
             "loading e5-{} model + embeddings…",
             size.embeddings_key()
         ));
+        if cfg.offline && !crate::semantic::model_cached(size, &cfg.model_dir()) {
+            bail!(
+                "--offline: the e5-{} model is not downloaded yet (run once online, or use --model none)",
+                size.embeddings_key()
+            );
+        }
         let embedder = Embedder::new(size, &cfg.model_dir())?;
         let embeddings = CorpusEmbeddings::load(&emb_path, size).with_context(|| {
             format!(
@@ -229,7 +235,19 @@ fn eval_case(ctx: &mut EvalCtx, case_id: Option<&str>, query: &str, target: &str
 
     let mut sem_lists: Vec<(&'static str, Vec<(u32, f64)>)> = Vec::new();
     for m in &mut ctx.models {
-        m.ensure_query_vec(&q)?;
+        // A failed query embedding (ONNX runtime hiccup, …) is one bad case,
+        // not a reason to kill an overnight `--serve` run: only broken
+        // shared-artifact invariants are hard errors (module docs).
+        match m.ensure_query_vec(&q) {
+            Ok(()) => {}
+            Err(SemanticError::Unavailable(e)) => {
+                return Ok(json!({
+                    "type": "error", "id": case_id, "query": query,
+                    "error": format!("e5-{} query embedding failed: {e}", m.size.embeddings_key()),
+                }));
+            }
+            Err(e) => return Err(e.into()),
+        }
         let qv = &m.qcache[&q];
         let ranked = semantic_rank(&ctx.corpus, &m.embeddings, qv)?;
         sem_lists.push((m.size.embeddings_key(), ranked));

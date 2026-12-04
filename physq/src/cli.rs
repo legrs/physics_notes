@@ -243,14 +243,15 @@ fn run_update(offline: bool, beta: bool, check_only: bool, force: bool) -> Resul
     spinner.finish();
     let plan = plan?;
 
-    if plan.target == plan.current {
+    let order = update::release_cmp(&plan.target, &plan.current);
+    if order.is_eq() {
         println!(
             "physq {} is already the latest {channel} release.",
             plan.current
         );
         return Ok(());
     }
-    if plan.target < plan.current && !force {
+    if order.is_lt() && !force {
         println!(
             "Running physq {}, which is newer than the latest {channel} release ({}, {}).",
             plan.current, plan.target, plan.tag
@@ -259,7 +260,7 @@ fn run_update(offline: bool, beta: bool, check_only: bool, force: bool) -> Resul
         return Ok(());
     }
 
-    let verb = if plan.target > plan.current {
+    let verb = if order.is_gt() {
         "available"
     } else {
         "available (older than the running version — installing due to --force)"
@@ -296,6 +297,14 @@ fn run_cache(cfg: Config, cmd: CacheCmd) -> Result<()> {
             Ok(())
         }
         CacheCmd::Clean { all, model_only } => {
+            // Last line of defense before `remove_dir_all`: never clean a
+            // filesystem root (e.g. `--cache-dir /`).
+            if cfg.cache_root.parent().is_none() {
+                bail!(
+                    "refusing to clean cache root {} (pass a dedicated --cache-dir)",
+                    cfg.cache_root.display()
+                );
+            }
             let targets = if model_only {
                 vec![cfg.model_dir()]
             } else {

@@ -58,7 +58,9 @@ try {
     Write-Host "To update later: $Dest\physq.exe update"
 
     # --- global install (default): add DEST to the user PATH ---------------
-    if (-not $Local) {
+    # Only for the default location: -Local and an explicit -Dest both mean
+    # "just put the binary there" (same as install_physq.sh's DEST_DIR).
+    if (-not $Local -and -not $PSBoundParameters.ContainsKey("Dest")) {
         $userPath = [Environment]::GetEnvironmentVariable("Path", "User")
         if ($userPath -and $userPath.Split(";") -contains $Dest) {
             Write-Host "$Dest is already on your PATH."

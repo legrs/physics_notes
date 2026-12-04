@@ -51,7 +51,12 @@ impl Engine {
             let bytes = std::fs::read(&qa_path)
                 .with_context(|| format!("reading {}", qa_path.display()))?;
             let data_hash = sha256_hex(&bytes);
-            let corpus = Arc::new(Corpus::from_json(&bytes)?);
+            let corpus = Arc::new(Corpus::from_json(&bytes).with_context(|| {
+                format!(
+                    "loading {} (if the cached copy is damaged, `physq cache clean` refetches it)",
+                    qa_path.display()
+                )
+            })?);
             let tokenizer: Arc<dyn QueryTokenizer> =
                 Arc::new(LinderaIpadic::new().context("failed to init lindera IPADIC")?);
             let index = match Bm25Index::load_if_valid(&index_path, &tokenizer_tag, &data_hash) {

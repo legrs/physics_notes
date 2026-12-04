@@ -251,6 +251,18 @@ pub fn image_refs(answer: &str) -> Vec<ImageRef> {
     // Selection index i (TUI) must mean the i-th image *as displayed*, so
     // markdown and HTML images are interleaved by position.
     out.sort_by_key(|r| r.start);
+    // Spans must not overlap (the TUI lays the answer out around them, and
+    // the i-th row must be the i-th entry): markdown inside an <img>'s
+    // attribute, or an <img> inside a markdown title, would otherwise yield
+    // two entries for one piece of text. The outermost (earliest) one wins.
+    let mut end = 0;
+    out.retain(|r| {
+        let keep = r.start >= end;
+        if keep {
+            end = r.end;
+        }
+        keep
+    });
     out
 }
 
@@ -430,6 +442,20 @@ mod tests {
         assert!(refs[2].end <= refs[3].start);
         // spans never overlap (the TUI's answer_pieces relies on it)
         assert!(refs.windows(2).all(|w| w[0].end <= w[1].start));
+    }
+
+    #[test]
+    fn nested_image_syntax_yields_one_non_overlapping_entry() {
+        // <img> inside a markdown title, and markdown inside an <img> attribute
+        for ans in [
+            r#"![a](qa_images/a.jpg "<img src='qa_images/b.jpg'>") ![c](qa_images/c.jpg)"#,
+            r#"<img alt="![x](qa_images/x.jpg)" src="qa_images/a.jpg"> ![c](qa_images/c.jpg)"#,
+        ] {
+            let refs = image_refs(ans);
+            assert!(refs.windows(2).all(|w| w[0].end <= w[1].start), "{ans}");
+            assert_eq!(refs.len(), 2, "{ans}");
+            assert_eq!(refs[1].src, "qa_images/c.jpg");
+        }
     }
 
     #[test]

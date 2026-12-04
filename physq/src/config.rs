@@ -155,7 +155,7 @@ impl KeyMode {
 
 /// Per-model RRF weights for `ModelSel::Custom` (the `--debug` tuning mode).
 /// Order mirrors the fusion: BM25 first, then each `ModelSel::sizes()` model
-/// (small, large). Defaults match `Max` (BM25 weight 1, each semantic 2).
+/// (small, large). Defaults match `Max` (the shipped `RRF_WEIGHT_*` constants).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct CustomWeights {
     pub bm25: f64,
@@ -205,6 +205,14 @@ pub struct Config {
     pub refresh_interval_secs: u64,
 }
 
+fn non_empty(s: Option<String>) -> Option<String> {
+    s.filter(|v| !v.trim().is_empty())
+}
+
+fn env_non_empty(key: &str) -> Option<String> {
+    non_empty(std::env::var(key).ok())
+}
+
 impl Config {
     /// Resolve configuration. Precedence: CLI flag > environment > default.
     #[allow(clippy::too_many_arguments)]
@@ -217,21 +225,25 @@ impl Config {
         vim: bool,
         refresh_interval_secs: Option<u64>,
     ) -> Result<Self> {
-        let base_url = base_url
-            .or_else(|| std::env::var("PHYSQ_BASE_URL").ok())
+        // An empty value (`PHYSQ_CACHE_DIR=` / `--cache-dir ""`) means "unset",
+        // not "the current directory": with an empty cache root,
+        // `physq cache clean` would `remove_dir_all("data")` relative to
+        // wherever the user happens to be standing.
+        let base_url = non_empty(base_url)
+            .or_else(|| env_non_empty("PHYSQ_BASE_URL"))
             .unwrap_or_else(|| DATA_BASE_URL.to_string());
-        let cache_root =
-            match cache_dir.or_else(|| std::env::var("PHYSQ_CACHE_DIR").ok().map(PathBuf::from)) {
-                Some(dir) => dir,
-                None => dirs::cache_dir()
-                    .context("could not determine the OS cache directory")?
-                    .join("physics-notes"),
-            };
+        let cache_root = match cache_dir
+            .filter(|d| !d.as_os_str().is_empty())
+            .or_else(|| env_non_empty("PHYSQ_CACHE_DIR").map(PathBuf::from))
+        {
+            Some(dir) => dir,
+            None => dirs::cache_dir()
+                .context("could not determine the OS cache directory")?
+                .join("physics-notes"),
+        };
         let refresh_interval_secs = refresh_interval_secs
             .or_else(|| {
-                std::env::var("PHYSQ_REFRESH_INTERVAL_SECS")
-                    .ok()
-                    .and_then(|s| s.parse().ok())
+                env_non_empty("PHYSQ_REFRESH_INTERVAL_SECS").and_then(|s| s.trim().parse().ok())
             })
             .unwrap_or(DEFAULT_REFRESH_INTERVAL_SECS);
         Ok(Self {
@@ -277,5 +289,46 @@ impl Config {
         }
         url.push_str(name);
         url
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn empty_cache_dir_and_base_url_fall_back_to_defaults() {
+        // An empty cache root would make `cache clean` delete ./data and
+        // ./index relative to the working directory.
+        let cfg = Config::resolve(
+            Some("  ".to_string()),
+            Some(PathBuf::new()),
+            ModelSel::Off,
+            true,
+            false,
+            false,
+            None,
+        )
+        .unwrap();
+        assert!(!cfg.cache_root.as_os_str().is_empty());
+        assert!(cfg.cache_root.is_absolute() || std::env::var("PHYSQ_CACHE_DIR").is_ok());
+        assert!(!cfg.base_url.trim().is_empty());
+    }
+
+    #[test]
+    fn file_url_joins_with_exactly_one_slash() {
+        let mut cfg = Config::resolve(
+            Some("https://h/x".to_string()),
+            Some(PathBuf::from("/tmp/c")),
+            ModelSel::Off,
+            true,
+            false,
+            false,
+            None,
+        )
+        .unwrap();
+        assert_eq!(cfg.file_url("a.json"), "https://h/x/a.json");
+        cfg.base_url = "https://h/x/".to_string();
+        assert_eq!(cfg.file_url("a.json"), "https://h/x/a.json");
     }
 }

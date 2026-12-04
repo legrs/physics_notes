@@ -37,8 +37,8 @@ use anyhow::{Context, Result, bail};
 use ratatui::Frame;
 use ratatui::crossterm::cursor::SetCursorStyle;
 use ratatui::crossterm::event::{
-    self, DisableMouseCapture, EnableMouseCapture, Event, KeyCode, KeyEvent, KeyEventKind,
-    KeyModifiers, MouseButton, MouseEvent, MouseEventKind,
+    self, DisableBracketedPaste, DisableMouseCapture, EnableBracketedPaste, EnableMouseCapture,
+    Event, KeyCode, KeyEvent, KeyEventKind, KeyModifiers, MouseButton, MouseEvent, MouseEventKind,
 };
 use ratatui::crossterm::terminal::{
     BeginSynchronizedUpdate, Clear, ClearType, EndSynchronizedUpdate,
@@ -222,6 +222,10 @@ struct App {
     /// row → result index, rebuilt every draw; consumed by mouse clicks.
     results_row_targets: Vec<usize>,
     input_area: Rect,
+    /// Horizontal scroll (display columns, always at a char boundary) of the
+    /// query text inside the input box, so a query wider than the box —
+    /// e.g. a long related question jumped to — keeps the cursor visible.
+    input_hscroll: u16,
     list_area: Rect,
     detail_scroll: u16,
     /// row → corpus index of a clickable Related entry, rebuilt every draw.
@@ -308,6 +312,7 @@ impl App {
             scroll_follow_selection: true,
             results_row_targets: Vec::new(),
             input_area: Rect::default(),
+            input_hscroll: 0,
             list_area: Rect::default(),
             detail_scroll: 0,
             detail_row_targets: Vec::new(),
@@ -373,8 +378,12 @@ impl App {
             .map(|&(d, _)| d)
     }
 
+    /// Whether the input is a command line rather than a search. Must agree
+    /// with `parse_command`, which accepts `:` as well as `/` — otherwise a
+    /// half-typed `:config` gets BM25/semantic-searched as a query.
     fn is_command_input(&self) -> bool {
-        self.input.trim_start().starts_with('/')
+        let t = self.input.trim_start();
+        t.starts_with('/') || t.starts_with(':')
     }
 
     fn current_related_count(&self) -> usize {
@@ -1551,9 +1560,11 @@ impl App {
         let q = {
             let Some(data) = &self.data else { return };
             let Some(record) = data.corpus.records.iter().find(|r| r.id == target_id) else {
+                self.command_error = Some(format!("related item {target_id} is not in the data"));
                 return;
             };
             let Some(q) = record.questions.first().cloned() else {
+                self.command_error = Some(format!("related item {target_id} has no question"));
                 return;
             };
             q
@@ -1592,7 +1603,39 @@ impl App {
             // leaving a stale hybrid result set on screen.
             self.results = self.bm25_results.clone();
             self.results_mode = ResultsMode::Bm25;
+            self.pending_sem = None;
+            if self.selected.is_some_and(|i| i >= self.results.len()) {
+                self.selected = (!self.results.is_empty()).then_some(0);
+            }
         }
+        // Leaving `custom` removes the weight rows from /config; keep the
+        // cursor on a field that still exists.
+        self.config_cursor = self.config_cursor.min(self.config_fields().len() - 1);
+    }
+
+    /// Bracketed paste into the query. Line breaks and tabs become spaces
+    /// (pasting two lines must not glue their last/first words into one
+    /// token); other control characters are dropped. A paste always means
+    /// "search for this", so it also closes an open overlay.
+    fn paste(&mut self, s: &str) {
+        if !s.is_ascii() {
+            self.force_redraw = true;
+        }
+        self.overlay = Overlay::None;
+        for c in s.chars() {
+            let c = if matches!(c, '\n' | '\r' | '\t') {
+                ' '
+            } else {
+                c
+            };
+            if c.is_control() {
+                continue;
+            }
+            let idx = byte_index(&self.input, self.cursor);
+            self.input.insert(idx, c);
+            self.cursor += 1;
+        }
+        self.refresh_bm25();
     }
 
     fn handle_mouse(&mut self, m: MouseEvent) {
@@ -1651,7 +1694,8 @@ impl App {
                     // Place the cursor on the clicked character (either keymap).
                     let text_x = m
                         .column
-                        .saturating_sub(self.input_area.x + 1 + INPUT_PROMPT.width() as u16);
+                        .saturating_sub(self.input_area.x + 1 + INPUT_PROMPT.width() as u16)
+                        .saturating_add(self.input_hscroll);
                     self.cursor = char_at_column(&self.input, text_x);
                 } else if in_list {
                     let local_row = m.row.saturating_sub(self.list_area.y + 1);
@@ -1738,6 +1782,39 @@ fn char_at_column(s: &str, x: u16) -> usize {
         w += cw;
     }
     s.chars().count()
+}
+
+/// Horizontal scroll for the query line: the smallest change from `current`
+/// that keeps the cursor cell (`cursor_x`, display columns from the start of
+/// `input`) inside a `width`-column viewport, snapped to a char boundary so a
+/// double-width CJK char is never cut in half at the left edge. Also pulls the
+/// view back when the text shrinks, so no blank space is left on the right.
+fn input_hscroll(input: &str, cursor_x: u16, current: u16, width: u16) -> u16 {
+    use unicode_width::UnicodeWidthChar;
+    if width == 0 {
+        return 0;
+    }
+    // Column at which each char starts (plus the end of the text).
+    let mut starts: Vec<u16> = Vec::with_capacity(input.len() + 1);
+    let mut col: u16 = 0;
+    for ch in input.chars() {
+        starts.push(col);
+        col = col.saturating_add(ch.width().unwrap_or(0) as u16);
+    }
+    starts.push(col);
+    let total = col;
+    // Needed: scroll <= cursor_x and cursor_x < scroll + width; and no
+    // scrolling past what the text (+1 cell for an end-of-line cursor) needs.
+    let min_needed = (cursor_x + 1).saturating_sub(width);
+    let max_useful = (total + 1).saturating_sub(width);
+    let want = current.min(cursor_x).min(max_useful).max(min_needed);
+    // Snap up to the next char start (never past the cursor, which is itself
+    // at a char start).
+    starts
+        .into_iter()
+        .find(|&s| s >= want)
+        .unwrap_or(want)
+        .min(cursor_x)
 }
 
 /// Rows `line` will occupy when wrapped to `width` columns. Delegates to
@@ -1838,7 +1915,11 @@ pub fn run(cfg: Config) -> Result<()> {
     let (sink, committer) = frame_channel(spawn_terminal_writer());
     let mut terminal = ratatui::Terminal::new(ratatui::backend::CrosstermBackend::new(sink))
         .context("failed to create terminal")?;
-    let _ = execute!(std::io::stdout(), EnableMouseCapture);
+    // Bracketed paste delivers a paste as one `Event::Paste` (see
+    // `App::paste`). Without it the terminal types the clipboard key by key:
+    // every char re-runs BM25, and a line break inside the pasted text
+    // arrives as Enter and fires a submit/command mid-paste.
+    let _ = execute!(std::io::stdout(), EnableMouseCapture, EnableBracketedPaste);
     let result = run_loop(&mut terminal, &mut app, rx, tx, &committer);
 
     // Teardown still writes straight to real (blocking) stdout — unlike the
@@ -1854,6 +1935,7 @@ pub fn run(cfg: Config) -> Result<()> {
     std::thread::spawn(move || {
         let _ = execute!(
             std::io::stdout(),
+            DisableBracketedPaste,
             DisableMouseCapture,
             SetCursorStyle::DefaultUserShape
         );
@@ -2099,17 +2181,7 @@ fn run_loop(
                 match event::read()? {
                     Event::Key(key) => app.handle_key(key),
                     Event::Mouse(m) => app.handle_mouse(m),
-                    Event::Paste(s) => {
-                        if !s.is_ascii() {
-                            app.force_redraw = true;
-                        }
-                        for c in s.chars().filter(|c| !c.is_control()) {
-                            let idx = byte_index(&app.input, app.cursor);
-                            app.input.insert(idx, c);
-                            app.cursor += 1;
-                        }
-                        app.refresh_bm25();
-                    }
+                    Event::Paste(s) => app.paste(&s),
                     _ => {}
                 }
                 if app.should_quit || !event::poll(Duration::ZERO)? {
@@ -2149,22 +2221,38 @@ fn draw(frame: &mut Frame, app: &mut App) {
     } else {
         input_spans.push(Span::raw(app.input.as_str()));
     }
-    frame.render_widget(
-        Paragraph::new(Line::from(input_spans)).block(pane_block(
-            " Physics Notes ",
-            vim && app.vim_focus == FocusPane::Input,
-        )),
-        input_area,
-    );
-    let prefix_width = INPUT_PROMPT.width() as u16;
+    let prompt = input_spans.remove(0);
+    let block = pane_block(" Physics Notes ", vim && app.vim_focus == FocusPane::Input);
+    let inner = block.inner(input_area);
+    frame.render_widget(block, input_area);
+    let prefix_width = (INPUT_PROMPT.width() as u16).min(inner.width);
+    let text_area = Rect {
+        x: inner.x + prefix_width,
+        width: inner.width - prefix_width,
+        ..inner
+    };
     let cursor_x = {
         let byte = byte_index(&app.input, app.cursor);
         app.input[..byte].width() as u16
     };
-    frame.set_cursor_position(Position::new(
-        input_area.x + 1 + prefix_width + cursor_x,
-        input_area.y + 1,
-    ));
+    app.input_hscroll = input_hscroll(&app.input, cursor_x, app.input_hscroll, text_area.width);
+    frame.render_widget(
+        Paragraph::new(Line::from(prompt)),
+        Rect {
+            width: prefix_width,
+            ..inner
+        },
+    );
+    frame.render_widget(
+        Paragraph::new(Line::from(input_spans)).scroll((0, app.input_hscroll)),
+        text_area,
+    );
+    if text_area.width > 0 && inner.height > 0 {
+        frame.set_cursor_position(Position::new(
+            text_area.x + cursor_x - app.input_hscroll,
+            text_area.y,
+        ));
+    }
 
     if app.overlay != Overlay::None {
         draw_overlay(frame, app, body);
@@ -2245,8 +2333,11 @@ fn draw_results(frame: &mut Frame, app: &mut App, area: Rect) {
             } else {
                 Style::default().fg(Color::DarkGray)
             };
-            row_of_item.push(i);
-            lines.push(Line::styled(format!("    {score:.4}"), score_style));
+            let score_line = Line::styled(format!("    {score:.4}"), score_style);
+            for _ in 0..wrapped_row_count(&score_line, inner_width) {
+                row_of_item.push(i);
+            }
+            lines.push(score_line);
         }
     }
 
@@ -2399,7 +2490,9 @@ fn detail_lines(
 
         // Typing `/semantic` opens a screen explaining each model, mirroring
         // how `/` alone lists the commands.
-        if app.input.trim_start().starts_with("/semantic") {
+        let cmd_body = app.input.trim_start();
+        let cmd_body = cmd_body.get(1..).unwrap_or("");
+        if cmd_body.starts_with("semantic") {
             b.push(Line::styled("Semantic model  (/semantic <name>)", heading));
             b.push(Line::raw(""));
             for (name, desc) in MODEL_DESCRIPTIONS {
@@ -3042,6 +3135,12 @@ fn status_left_spans(app: &App) -> Vec<Span<'static>> {
 
     spans.push(Span::raw("  ·  "));
     let (sem_text, sem_style) = match &app.sem_state {
+        // The worker only starts after data loads, so after a data failure
+        // "loading" would spin forever.
+        SemState::Off if app.data_error.is_some() => (
+            "data: failed to load".to_string(),
+            Style::default().fg(Color::Red).add_modifier(Modifier::BOLD),
+        ),
         SemState::Off | SemState::Init => (
             "semantic: loading".to_string(),
             Style::default().fg(Color::Yellow),
@@ -3641,6 +3740,88 @@ mod tests {
         });
         assert!(app.vim_focus == FocusPane::Input);
         assert_eq!(app.cursor, 4);
+    }
+
+    #[test]
+    fn input_hscroll_keeps_the_cursor_visible() {
+        // fits: no scroll
+        assert_eq!(input_hscroll("abc", 3, 0, 10), 0);
+        // cursor at the end of a long ASCII line: last `width` cells shown
+        assert_eq!(input_hscroll("abcdefghij", 10, 0, 5), 6);
+        // moving back left inside the view keeps the scroll
+        assert_eq!(input_hscroll("abcdefghij", 8, 6, 5), 6);
+        // moving left past the view scrolls back
+        assert_eq!(input_hscroll("abcdefghij", 2, 6, 5), 2);
+        // text shrank (e.g. cleared): scroll resets
+        assert_eq!(input_hscroll("", 0, 6, 5), 0);
+        // CJK: scroll snaps to a char boundary (even column)
+        let s = "電磁誘導の法則";
+        let x = s.width() as u16; // 14, cursor at end
+        let h = input_hscroll(s, x, 0, 5);
+        assert_eq!(h % 2, 0);
+        assert!(x >= h && x < h + 5);
+    }
+
+    #[test]
+    fn long_query_cursor_stays_inside_the_input_box() {
+        use ratatui::backend::TestBackend;
+        let mut app = test_app(false);
+        type_str(&mut app, &"あ".repeat(60)); // 120 columns
+        let mut term = ratatui::Terminal::new(TestBackend::new(40, 12)).unwrap();
+        term.draw(|f| draw(f, &mut app)).unwrap();
+        let pos = term.get_cursor_position().unwrap();
+        assert!(pos.x < 40 - 1, "cursor x {} escaped the box", pos.x);
+        assert_eq!(pos.y, 1);
+        // a click at the left edge of the text lands on the first visible char
+        let first_visible = (app.input_hscroll / 2) as usize;
+        app.handle_mouse(MouseEvent {
+            kind: MouseEventKind::Down(MouseButton::Left),
+            column: 1 + INPUT_PROMPT.width() as u16,
+            row: 1,
+            modifiers: KeyModifiers::NONE,
+        });
+        assert_eq!(app.cursor, first_visible);
+    }
+
+    #[test]
+    fn colon_input_is_a_command_line_not_a_search() {
+        let mut app = app_with_related_and_images(true);
+        app.handle_key(key(KeyCode::Esc));
+        app.handle_key(key(KeyCode::Char(':')));
+        type_str(&mut app, "conf");
+        assert!(app.is_command_input());
+        assert!(app.results.is_empty());
+    }
+
+    #[test]
+    fn paste_turns_line_breaks_into_spaces_and_closes_overlays() {
+        let mut app = test_app(false);
+        app.overlay = Overlay::Help;
+        app.paste("電磁\r\n誘導\tです\u{7}");
+        assert_eq!(app.input, "電磁  誘導 です");
+        assert_eq!(app.cursor, app.input.chars().count());
+        assert_eq!(app.overlay, Overlay::None);
+    }
+
+    #[test]
+    fn config_cursor_is_clamped_when_weight_rows_disappear() {
+        let mut app = test_app(false);
+        app.cfg.debug = true;
+        app.cfg.model = ModelSel::Custom;
+        app.config_cursor = app.config_fields().len() - 1; // a weight row
+        app.reload_semantic(ModelSel::Off);
+        assert!(app.config_cursor < app.config_fields().len());
+    }
+
+    #[test]
+    fn data_failure_does_not_claim_semantic_is_loading() {
+        let mut app = test_app(false);
+        app.handle_msg(AppMsg::Data(Box::new(Err("boom".into()))));
+        let text: String = status_left_spans(&app)
+            .iter()
+            .map(|s| s.content.to_string())
+            .collect();
+        assert!(!text.contains("loading"), "{text}");
     }
 
     #[test]

@@ -93,7 +93,12 @@ fn unix_now() -> u64 {
 /// 0` always checks (never skips) — the pre-refresh-window behavior.
 fn should_skip_check(last_checked_unix: Option<u64>, now: u64, refresh_interval_secs: u64) -> bool {
     match last_checked_unix {
-        Some(last) if refresh_interval_secs > 0 => now.saturating_sub(last) < refresh_interval_secs,
+        // A timestamp from the future (the clock was set back since the last
+        // check) is not "recent": `saturating_sub` would make its age 0 and
+        // skip every check until the clock caught up again.
+        Some(last) if refresh_interval_secs > 0 && last <= now => {
+            now - last < refresh_interval_secs
+        }
         _ => false,
     }
 }
@@ -145,19 +150,33 @@ fn save_meta(cfg: &Config, meta: &Meta) -> Result<()> {
     write_atomic(&meta_path(cfg), &bytes)
 }
 
-fn write_atomic(path: &Path, bytes: &[u8]) -> Result<()> {
-    if let Some(parent) = path.parent() {
-        std::fs::create_dir_all(parent)?;
-    }
-    // Preserve the original extension (e.g. `q_and_a_data.json` → `q_and_a_data.json.tmp`)
-    // so two different files in the same directory never collide on the temp name.
+/// Write `bytes` to `path` atomically: a uniquely-named temp file in the same
+/// directory, then rename over the target. The temp name must be unique per
+/// writer — two physq processes refreshing at once (a TUI left open plus a
+/// `physq search`) used to share one `<name>.tmp`, interleave their writes
+/// into it, and rename a corrupt file into place whose hash `meta.json` had
+/// already recorded as current, so it was never refetched.
+pub(crate) fn write_atomic(path: &Path, bytes: &[u8]) -> Result<()> {
+    use std::io::Write;
+    let parent = match path.parent() {
+        Some(p) if !p.as_os_str().is_empty() => p,
+        _ => Path::new("."),
+    };
+    std::fs::create_dir_all(parent)?;
     let file_name = path
         .file_name()
         .map(|n| n.to_string_lossy().to_string())
         .unwrap_or_else(|| "tmp".to_string());
-    let tmp = path.with_file_name(format!("{file_name}.tmp"));
-    std::fs::write(&tmp, bytes).with_context(|| format!("writing {}", tmp.display()))?;
-    std::fs::rename(&tmp, path).with_context(|| format!("renaming into {}", path.display()))?;
+    let mut tmp = tempfile::Builder::new()
+        .prefix(&format!(".{file_name}."))
+        .suffix(".tmp")
+        .tempfile_in(parent)
+        .with_context(|| format!("creating a temp file in {}", parent.display()))?;
+    tmp.write_all(bytes)
+        .with_context(|| format!("writing {}", tmp.path().display()))?;
+    tmp.persist(path)
+        .map_err(|e| e.error)
+        .with_context(|| format!("renaming into {}", path.display()))?;
     Ok(())
 }
 
@@ -227,9 +246,20 @@ pub async fn ensure_data(
     progress(&format!("Fetching {VERSION_FILE}…"));
     let version_url = cfg.file_url(VERSION_FILE);
 
-    match client.get(&version_url).send().await {
-        Ok(resp) if resp.status().is_success() => {
-            let bytes = resp.bytes().await.context("reading version.json body")?;
+    // The body is read up front so a connection that drops mid-body is
+    // handled exactly like one that never connected (cached data keeps
+    // working) instead of failing the whole launch.
+    let version_resp = match client.get(&version_url).send().await {
+        Ok(resp) if resp.status().is_success() => match resp.bytes().await {
+            Ok(bytes) => Ok(Ok(bytes)),
+            Err(e) => Err(e),
+        },
+        Ok(resp) => Ok(Err(resp.status())),
+        Err(e) => Err(e),
+    };
+
+    match version_resp {
+        Ok(Ok(bytes)) => {
             match serde_json::from_slice::<Manifest>(&bytes) {
                 Ok(manifest) => {
                     if let Some(tag) = &manifest.tokenizer {
@@ -293,7 +323,7 @@ pub async fn ensure_data(
                 }
             }
         }
-        Ok(resp) if resp.status() == reqwest::StatusCode::NOT_FOUND => {
+        Ok(Err(reqwest::StatusCode::NOT_FOUND)) => {
             // Expected until version.json lands upstream (§5). Warn once.
             warnings.push(
                 "version.json not found upstream yet; using conditional (ETag) fetches instead"
@@ -301,8 +331,7 @@ pub async fn ensure_data(
             );
             fetch_by_etag(cfg, &client, &mut meta, progress, &mut warnings).await?;
         }
-        Ok(resp) => {
-            let status = resp.status();
+        Ok(Err(status)) => {
             if cache_complete(cfg) {
                 warnings.push(format!(
                     "data host returned HTTP {status} for version.json; falling back to conditional fetches"
@@ -567,6 +596,26 @@ mod tests {
     fn skip_check_boundary_is_inclusive_of_expiry() {
         // exactly at the window edge: age == interval, no longer "within" it
         assert!(!should_skip_check(Some(1_000), 1_900, 900));
+    }
+
+    #[test]
+    fn skip_check_ignores_a_timestamp_from_the_future() {
+        // clock set back after the last check: must check, not skip forever
+        assert!(!should_skip_check(Some(10_000), 1_000, 900));
+    }
+
+    #[test]
+    fn write_atomic_replaces_and_leaves_no_temp_files() {
+        let dir = tempfile::tempdir().unwrap();
+        let target = dir.path().join("sub").join("f.json");
+        write_atomic(&target, b"one").unwrap();
+        write_atomic(&target, b"two").unwrap();
+        assert_eq!(std::fs::read(&target).unwrap(), b"two");
+        let names: Vec<_> = std::fs::read_dir(target.parent().unwrap())
+            .unwrap()
+            .map(|e| e.unwrap().file_name())
+            .collect();
+        assert_eq!(names, vec![std::ffi::OsString::from("f.json")]);
     }
 
     #[test]
