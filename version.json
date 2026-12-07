@@ -1,5 +1,5 @@
 {
-  "generated_at": "2026-12-03T10:53:44.142Z",
+  "generated_at": "2026-12-07T08:49:31.014Z",
   "schema_version": 4,
   "tokenizer": "lindera-ipadic",
   "embedding_model": {
@@ -8,12 +8,12 @@
   },
   "files": {
     "q_and_a_data.json": {
-      "hash": "52c1c50e2a7f46bee85047a84b3fc3cd366ebc903ef312aafd8bba17ce245191",
-      "size": 1392455
+      "hash": "784f729be31d0fe664864aaaf32389df6a29e04a688f08c1653e14dac18c1724",
+      "size": 1407583
     },
     "embeddings.json": {
-      "hash": "75add964e87423c5086b55ee68b027879a33947287d7d885f1ba08fe8e2e0b42",
-      "size": 13233674
+      "hash": "4218c1cebf595526662a08312d4ade9792b14a618b5a063f6aeba577cb0fcd5e",
+      "size": 13322845
     }
   },
   "qa_images": {
